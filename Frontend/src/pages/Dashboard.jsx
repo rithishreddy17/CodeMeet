@@ -106,7 +106,7 @@ const Dashboard = () => {
             onClick={() => navigate('/join-room')}
             className="bg-gray-800 p-6 rounded-2xl text-left hover:bg-gray-700 transition shadow-lg"
           >
-            <div className="text-4xl mb-3 text-blue-400">□</div>
+            <div className="text-4xl mb-3 text-blue-400">🎥</div>
             <h3 className="text-xl font-semibold">Join Room</h3>
             <p className="text-sm text-gray-300 mt-1">Enter room code</p>
           </button>
@@ -133,7 +133,7 @@ const Dashboard = () => {
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
-            { label: 'Total Sessions', value: '24', icon: '□', color: 'blue' },
+            { label: 'Total Sessions', value: '24', icon: '🎥', color: 'blue' },
             { label: 'Questions Created', value: '12', icon: '</>', color: 'blue' },
             { label: 'Total Hours', value: '18.5', icon: '⏰', color: 'green' },
             { label: 'Avg. Session', value: '46m', icon: '∿', color: 'pink' },
