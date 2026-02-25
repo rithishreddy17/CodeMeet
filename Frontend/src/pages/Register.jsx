@@ -31,11 +31,11 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 px-4 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-gray-900 px-4 py-8 text-white">
       <div className="w-full max-w-[360px] bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 overflow-hidden">
 
         {/* Top bar with Back link */}
-        <div className="bg-gradient-to-r from-cyan-700 to-cyan-600 px-5 py-3.5">
+        <div className="bg-blue-700 px-5 py-3.5">
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-white text-sm font-medium hover:text-cyan-100 transition-colors"
@@ -47,9 +47,7 @@ const Register = () => {
 
         {/* Form content */}
         <div className="px-6 pt-7 pb-8">
-          <h2 className="text-3xl font-bold text-center text-cyan-400 mb-4">
-            Create Account
-          </h2>
+          <h2 className="text-3xl font-bold text-center text-white mb-4">Create Account</h2>
 
           <form onSubmit={handleSubmit} className="space-y-4.5">
             <div>
@@ -59,7 +57,7 @@ const Register = () => {
                 name="username"
                 value={form.username}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all"
+                className="w-full px-3.5 py-2.5 bg-slate-700 border border-slate-600 rounded-lg text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all"
                 placeholder="john123"
                 required
               />
@@ -103,15 +101,15 @@ const Register = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 rounded-lg font-medium text-sm text-white transition-all shadow-md shadow-cyan-500/20 mt-2"
+              className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium text-sm text-white transition-all shadow-md shadow-blue-500/20 mt-2"
             >
               Sign Up
             </button>
           </form>
 
-          <p className="text-center mt-5 text-sm text-slate-400">
+          <p className="text-center mt-5 text-sm text-slate-300">
             Already have an account?{' '}
-            <Link to="/login" className="text-cyan-400 hover:text-cyan-300 font-medium">
+            <Link to="/login" className="text-slate-300 hover:text-white font-medium">
               Login
             </Link>
           </p>

@@ -30,17 +30,17 @@ const ProblemView = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0f0f1a] flex items-center justify-center">
-        <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center text-white">
+        <Loader2 className="w-12 h-12 text-slate-400 animate-spin" />
       </div>
     );
   }
 
   if (!problem) {
     return (
-      <div className="min-h-screen bg-[#0f0f1a] flex flex-col items-center justify-center text-slate-400">
-        <h2 className="text-2xl mb-4">Problem not found</h2>
-        <Link to="/problem-admin" className="text-cyan-400 hover:text-cyan-300">
+      <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center text-slate-300">
+        <h2 className="text-2xl mb-4 text-white">Problem not found</h2>
+        <Link to="/problem-admin" className="text-slate-300 hover:text-white">
           ← Back to My Problems
         </Link>
       </div>
@@ -48,13 +48,13 @@ const ProblemView = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f1a]">
+    <div className="min-h-screen bg-gray-900 text-white">
       <Header />
 
       <div className="pt-20 px-5 md:px-10 lg:px-16 pb-12 max-w-5xl mx-auto">
         <Link
           to="/problem-admin"
-          className="inline-flex items-center gap-2 text-cyan-400 hover:text-cyan-300 mb-8 text-lg"
+          className="inline-flex items-center gap-2 text-slate-300 hover:text-white mb-8 text-lg"
         >
           <ArrowLeft size={20} />
           Back to My Problems
@@ -77,7 +77,7 @@ const ProblemView = () => {
           {problem.tags?.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-8">
               {problem.tags.map(tag => (
-                <span key={tag} className="text-sm bg-cyan-900/40 text-cyan-300 px-3 py-1 rounded-full">
+                <span key={tag} className="text-sm bg-slate-800/40 text-slate-300 px-3 py-1 rounded-full">
                   {tag}
                 </span>
               ))}
@@ -85,7 +85,7 @@ const ProblemView = () => {
           )}
 
           <div className="prose prose-invert max-w-none mb-10">
-            <h2 className="text-2xl font-semibold text-cyan-300 mb-4">Description</h2>
+            <h2 className="text-2xl font-semibold text-slate-300 mb-4">Description</h2>
             <div className="text-slate-300 leading-relaxed whitespace-pre-wrap">
               {problem.description}
             </div>
@@ -93,7 +93,7 @@ const ProblemView = () => {
 
           {problem.constraints && (
             <div className="mb-10">
-              <h2 className="text-2xl font-semibold text-cyan-300 mb-4">Constraints</h2>
+              <h2 className="text-2xl font-semibold text-slate-300 mb-4">Constraints</h2>
               <div className="bg-slate-900/60 p-5 rounded-xl border border-slate-700 text-slate-300 whitespace-pre-wrap">
                 {problem.constraints}
               </div>
@@ -101,7 +101,7 @@ const ProblemView = () => {
           )}
 
           <div>
-            <h2 className="text-2xl font-semibold text-cyan-300 mb-6">Examples</h2>
+            <h2 className="text-2xl font-semibold text-slate-300 mb-6">Examples</h2>
             {problem.examples?.length > 0 ? (
               <div className="space-y-6">
                 {problem.examples.map((ex, idx) => (

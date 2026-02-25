@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { XCircle } from 'lucide-react';
+import { XCircle, ArrowRight } from 'lucide-react';
 import MainHeader from '../components/layout/MainHeader';
 
 const RoomEnded = () => {
   return (
-    <div className="min-h-screen bg-[#0f0f1a]">
+    <div className="min-h-screen bg-gray-900 text-white">
       <MainHeader />
 
       <div className="pt-20 flex flex-col items-center justify-center text-center px-4 max-w-md mx-auto">
@@ -20,7 +20,7 @@ const RoomEnded = () => {
 
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-2 px-8 py-4 bg-cyan-600 hover:bg-cyan-500 text-white font-medium rounded-lg transition-all shadow-lg shadow-cyan-500/20"
+          className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-all shadow-lg shadow-blue-500/20"
         >
           Back to Dashboard
           <ArrowRight size={20} />

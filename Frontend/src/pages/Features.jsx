@@ -4,15 +4,13 @@ import { Code, Users, Terminal, Video, PlayCircle, ShieldCheck, Zap } from 'luci
 
 const Features = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800">
+    <div className="min-h-screen bg-gray-900 text-white">
       <MainHeader />
 
       <div className="pt-12 px-6 md:px-12 lg:px-24 pb-16">
         <div className="max-w-6xl mx-auto">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-center mb-6">
-            <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
-              Features
-            </span>
+            <span className="text-white">Features</span>
           </h1>
 
           <p className="text-xl text-slate-300 text-center mb-16 max-w-3xl mx-auto">
@@ -59,9 +57,9 @@ const Features = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="bg-slate-800/70 border border-slate-700 rounded-2xl p-8 hover:border-cyan-600/50 transition-all duration-300 shadow-lg"
+                className="bg-slate-800/70 border border-slate-700 rounded-2xl p-8 hover:border-slate-500/50 transition-all duration-300 shadow-lg"
               >
-                <div className="text-cyan-400 mb-6">{item.icon}</div>
+                <div className="text-slate-300 mb-6">{item.icon}</div>
                 <h3 className="text-2xl font-semibold text-white mb-4">
                   {item.title}
                 </h3>
@@ -75,7 +73,7 @@ const Features = () => {
           <div className="text-center mt-16">
             <Link
               to="/register"
-              className="inline-block px-12 py-5 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white font-semibold text-lg rounded-xl transition-all shadow-xl shadow-cyan-500/20"
+              className="inline-block px-12 py-5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-lg rounded-xl transition-all shadow-xl shadow-blue-500/20"
             >
               Start Exploring Now
             </Link>

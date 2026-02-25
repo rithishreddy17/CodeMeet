@@ -172,18 +172,18 @@ const ProblemAdmin = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0f0f1a]">
-        <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
+        <Loader2 className="w-12 h-12 text-slate-400 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f1a]">
+    <div className="min-h-screen bg-gray-900">
       <Header />
 
       <div className="pt-20 px-5 md:px-10 lg:px-16 pb-12 max-w-6xl mx-auto">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-cyan-400">
+          <h1 className="text-3xl md:text-4xl font-bold text-white">
             My Problems
           </h1>
 
@@ -290,7 +290,7 @@ const ProblemAdmin = () => {
                       <button
                         type="button"
                         onClick={addExample}
-                        className="text-cyan-400 hover:text-cyan-300 text-sm font-medium"
+                        className="text-slate-300 hover:text-white text-sm font-medium"
                       >
                         + Add Example
                       </button>
@@ -371,20 +371,20 @@ const ProblemAdmin = () => {
           <div className="text-center py-20 text-slate-400">
             {searchQuery ? (
               <>
-                <p className="text-xl mb-2">No problems match your search</p>
+                <p className="text-xl mb-2 text-white">No problems match your search</p>
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="text-cyan-400 hover:text-cyan-300"
+                  className="text-slate-300 hover:text-white"
                 >
                   Clear search
                 </button>
               </>
             ) : (
               <>
-                <p className="text-xl mb-4">You haven't created any problems yet</p>
+                <p className="text-xl mb-4 text-white">You haven't created any problems yet</p>
                 <button
                   onClick={openCreateForm}
-                  className="text-cyan-400 hover:text-cyan-300 font-medium"
+                  className="text-blue-300 hover:text-white font-medium"
                 >
                   Create your first problem →
                 </button>
@@ -400,7 +400,7 @@ const ProblemAdmin = () => {
               >
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
                   <div>
-                    <h3 className="text-xl font-semibold text-white group-hover:text-cyan-300 transition-colors">
+                      <h3 className="text-xl font-semibold text-white group-hover:text-slate-300 transition-colors">
                       {problem.title}
                     </h3>
                     <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -414,7 +414,7 @@ const ProblemAdmin = () => {
                       {problem.tags?.length > 0 && (
                         <div className="flex gap-2 flex-wrap">
                           {problem.tags.map(tag => (
-                            <span key={tag} className="text-xs bg-cyan-900/40 text-cyan-300 px-2.5 py-1 rounded-full">
+                            <span key={tag} className="text-xs bg-slate-800/40 text-slate-300 px-2.5 py-1 rounded-full">
                               {tag}
                             </span>
                           ))}
@@ -426,14 +426,14 @@ const ProblemAdmin = () => {
                   <div className="flex items-center gap-4">
                     <Link
                       to={`/problems/${problem._id}`}
-                      className="text-cyan-400 hover:text-cyan-300 transition-colors"
+                      className="text-slate-300 hover:text-white transition-colors"
                       title="View details"
                     >
                       <Eye size={20} />
                     </Link>
                     <button
                       onClick={() => openEditForm(problem)}
-                      className="text-cyan-400 hover:text-cyan-300 transition-colors"
+                      className="text-slate-300 hover:text-white transition-colors"
                       title="Edit"
                     >
                       <Edit size={20} />

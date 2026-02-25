@@ -5,7 +5,7 @@ import MainHeader from '../components/layout/MainHeader';
 
 const Landing = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
+    <div className="min-h-screen bg-gray-900 text-white">
       {/* Hero */}
       <header className="relative overflow-hidden">
         {/* Background gradient effect */}
@@ -46,9 +46,7 @@ const Landing = () => {
           <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold leading-tight mb-8">
             Real-time collaborative coding
             <br />
-            <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400 bg-clip-text text-transparent">
-              built for interviews & teams
-            </span>
+            <span className="text-white">built for interviews & teams</span>
           </h1>
 
           <p className="text-xl md:text-2xl text-slate-300 max-w-3xl mx-auto mb-12">
@@ -58,14 +56,14 @@ const Landing = () => {
           <div className="flex flex-col sm:flex-row justify-center gap-6">
             <Link
               to="/register"
-              className="px-10 py-5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-xl font-semibold text-lg shadow-2xl shadow-cyan-500/25 transition-all hover:scale-[1.02]"
+              className="px-10 py-5 bg-blue-600 hover:bg-blue-500 rounded-xl font-semibold text-lg shadow-2xl shadow-blue-500/25 transition-all hover:scale-[1.02] text-white"
             >
               Start Interviewing Now →
             </Link>
 
             <Link
               to="/demo"
-              className="px-10 py-5 bg-slate-800/80 backdrop-blur-sm border border-slate-700 hover:border-slate-500 rounded-xl font-semibold text-lg transition-all flex items-center justify-center gap-2"
+              className="px-10 py-5 bg-slate-800/80 backdrop-blur-sm border border-slate-700 hover:border-slate-500 rounded-xl font-semibold text-lg transition-all flex items-center justify-center gap-2 text-white"
             >
               <PlayCircle size={20} />
               Watch Demo (45s)
@@ -88,10 +86,10 @@ const Landing = () => {
       <section className="py-24 px-6 md:px-12 lg:px-24 bg-slate-900/50">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">
+            <h2 className="text-4xl md:text-5xl font-bold mb-6 text-white">
               Built for serious coding sessions
             </h2>
-            <p className="text-xl text-slate-400 max-w-3xl mx-auto">
+            <p className="text-xl text-slate-300 max-w-3xl mx-auto">
               All the tools top engineering teams and interviewers use — in one clean, fast platform.
             </p>
           </div>
@@ -131,13 +129,11 @@ const Landing = () => {
             ].map((feature, idx) => (
               <div
                 key={idx}
-                className="bg-slate-800/40 border border-slate-700 rounded-2xl p-8 hover:border-cyan-600/50 transition-all group"
+                className="bg-slate-800/40 border border-slate-700 rounded-2xl p-8 hover:border-slate-500/50 transition-all group"
               >
-                <div className="text-cyan-400 mb-6 group-hover:text-cyan-300 transition-colors">
-                  {feature.icon}
-                </div>
-                <h3 className="text-2xl font-semibold mb-4">{feature.title}</h3>
-                <p className="text-slate-400">{feature.description}</p>
+                <div className="text-slate-300 mb-6">{feature.icon}</div>
+                <h3 className="text-2xl font-semibold mb-4 text-white">{feature.title}</h3>
+                <p className="text-slate-300">{feature.description}</p>
               </div>
             ))}
           </div>
@@ -157,7 +153,7 @@ const Landing = () => {
 
           <Link
             to="/register"
-            className="inline-block px-12 py-6 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-2xl text-xl font-semibold shadow-2xl shadow-cyan-500/30 transition-all hover:scale-105"
+            className="inline-block px-12 py-6 bg-blue-600 hover:bg-blue-500 rounded-2xl text-xl font-semibold shadow-2xl shadow-blue-500/30 transition-all hover:scale-105 text-white"
           >
             Create Your Free Account
           </Link>

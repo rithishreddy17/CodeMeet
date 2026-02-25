@@ -4,15 +4,13 @@ import { ArrowLeft, UserPlus, Code, Play, Users, CheckCircle } from 'lucide-reac
 
 const HowItWorks = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800">
+    <div className="min-h-screen bg-gray-900 text-white">
       <MainHeader />
 
       <div className="pt-12 px-6 md:px-12 lg:px-24 pb-16">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-center mb-6">
-            <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
-              How It Works
-            </span>
+            <span className="text-white">How It Works</span>
           </h1>
 
           <p className="text-xl text-slate-300 text-center mb-16 max-w-3xl mx-auto">
@@ -48,15 +46,15 @@ const HowItWorks = () => {
             ].map((step, i) => (
               <div
                 key={i}
-                className="flex flex-col md:flex-row gap-8 items-start bg-slate-800/70 border border-slate-700 rounded-2xl p-8 hover:border-cyan-600/50 transition-all duration-300 shadow-lg"
+                className="flex flex-col md:flex-row gap-8 items-start bg-slate-800/70 border border-slate-700 rounded-2xl p-8 hover:border-slate-500/50 transition-all duration-300 shadow-lg"
               >
-                <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-cyan-900/40 text-cyan-300 text-3xl font-bold">
+                <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-slate-800/40 text-slate-300 text-3xl font-bold">
                   {step.step}
                 </div>
 
                 <div className="flex-1">
                   <div className="flex items-center gap-5 mb-4">
-                    <div className="text-cyan-400">{step.icon}</div>
+                    <div className="text-slate-300">{step.icon}</div>
                     <h3 className="text-3xl font-bold text-white">
                       {step.title}
                     </h3>
@@ -72,7 +70,7 @@ const HowItWorks = () => {
           <div className="text-center mt-16">
             <Link
               to="/register"
-              className="inline-block px-12 py-5 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white font-semibold text-lg rounded-xl transition-all shadow-xl shadow-cyan-500/20"
+              className="inline-block px-12 py-5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-lg rounded-xl transition-all shadow-xl shadow-blue-500/20"
             >
               Try It Now – It's Free
             </Link>

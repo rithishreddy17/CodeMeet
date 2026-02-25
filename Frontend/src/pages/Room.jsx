@@ -8,8 +8,12 @@ import ReactMarkdown from 'react-markdown';
 
 // Helper to get current user ID from localStorage (replace with your actual auth context if available)
 const getCurrentUserId = () => {
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  return user?.id || user?._id || user?._id?.toString();
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    return user?._id ?? user?.id ?? null;
+  } catch (e) {
+    return null;
+  }
 };
 
 const Room = () => {
@@ -112,12 +116,10 @@ const Room = () => {
 
         if (res.data.success) {
           // Clear local active room
-          const user = JSON.parse(localStorage.getItem('user') || '{}');
-          user.activeRoom = null;
-          localStorage.setItem('user', JSON.stringify(user));
-
-          toast.success('Meeting has been ended for everyone');
-          navigate('/dashboard');
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            user.activeRoom = null;
+            localStorage.setItem('user', JSON.stringify(user));
+            navigate('/dashboard');
         } else {
           toast.error(res.data.message || 'Failed to end meeting');
         }

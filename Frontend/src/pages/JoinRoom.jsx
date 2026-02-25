@@ -47,16 +47,12 @@ const JoinRoom = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f1a]">
+    <div className="min-h-screen bg-gray-900 text-white">
       <MainHeader />
 
       <div className="pt-24 px-6 md:px-12 max-w-lg mx-auto">
-        <h1 className="text-3xl md:text-4xl font-bold text-cyan-400 text-center mb-3">
-          Join a Room
-        </h1>
-        <p className="text-slate-400 text-center mb-10">
-          Enter the room code shared by the host
-        </p>
+        <h1 className="text-3xl md:text-4xl font-bold text-white text-center mb-3">Join a Room</h1>
+        <p className="text-slate-300 text-center mb-10">Enter the room code shared by the host</p>
 
         <form onSubmit={handleJoin} className="space-y-6">
           <div className="relative">
@@ -65,7 +61,7 @@ const JoinRoom = () => {
               value={roomCode}
               onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
               placeholder="Enter room code (e.g. ABC123)"
-              className="w-full px-5 py-4 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 text-lg text-center uppercase tracking-wider"
+              className="w-full px-5 py-4 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 text-lg text-center uppercase tracking-wider"
               maxLength={8}
               required
             />
@@ -75,11 +71,11 @@ const JoinRoom = () => {
           <button
             type="submit"
             disabled={loading || !roomCode.trim()}
-            className="w-full py-4 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-all shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2"
+            className="w-full py-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-all shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
-                <Loader2 className="animate-spin" size={20} />
+                <Loader2 className="animate-spin text-slate-400" size={20} />
                 Joining...
               </>
             ) : (
@@ -88,7 +84,7 @@ const JoinRoom = () => {
           </button>
         </form>
 
-        <p className="text-center text-slate-500 mt-8 text-sm">
+        <p className="text-center text-slate-300 mt-8 text-sm">
           Need help? Ask the host for the room code
         </p>
       </div>
