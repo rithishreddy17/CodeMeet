@@ -10,6 +10,8 @@ import ProblemAdmin from './pages/ProblemAdmin.jsx';
 import ProblemView from './pages/Problemview.jsx';
 import CreateRoom from './pages/CreateRoom.jsx';
 import Room from './pages/Room.jsx';
+import JoinRoom from './pages/JoinRoom.jsx';
+import RoomEnded from './pages/RoomEnded.jsx';
 
 
 function App() {
@@ -27,6 +29,8 @@ function App() {
           <Route path="/problems/:id" element={<ProblemView />} />
           <Route path="/create-room" element={<CreateRoom />} />
           <Route path="/room/:roomId" element={<Room />} />
+          <Route path="/join-room" element={<JoinRoom />} />
+          <Route path="/room-ended" element={<RoomEnded />} />
           {/* More routes will come later */}
           <Route path="*" element={<div className="min-h-screen flex items-center justify-center">404 - Not Found</div>} />
         </Routes>

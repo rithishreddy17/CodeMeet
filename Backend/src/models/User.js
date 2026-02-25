@@ -28,6 +28,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  activeRoom: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Room',
+    default: null
+  },
   avatar: {
     type: String,
     default: function() {

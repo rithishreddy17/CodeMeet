@@ -6,3 +6,17 @@
 /* body {
   font-family: 'Inter', sans-serif;
 } */
+
+/* Add this to your index.css or component style */
+.animate-slide-in-right {
+  animation: slideInRight 0.3s ease-out forwards;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}

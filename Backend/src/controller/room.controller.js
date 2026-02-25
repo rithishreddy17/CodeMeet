@@ -1,10 +1,21 @@
+// controllers/room.controller.js
 import Room from '../models/Room.js';
 import Problem from '../models/Problem.js';
+import User from '../models/User.js'; // Make sure this is imported
 import crypto from 'crypto';
 
 export const createRoom = async (req, res) => {
   try {
-    const { problemIds, name } = req.body;  // Changed: expect array of problem IDs
+    const { problemIds, name } = req.body;
+
+    // Prevent creating new room if user is already in one
+    if (req.user.activeRoom) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are already in another room',
+        currentRoomId: req.user.activeRoom.roomId
+      });
+    }
 
     // Validate input
     if (!problemIds || !Array.isArray(problemIds) || problemIds.length === 0) {
@@ -14,10 +25,10 @@ export const createRoom = async (req, res) => {
       });
     }
 
-    // Check that all problems exist and belong to the current user
+    // Verify all problems exist and belong to the current user
     const problems = await Problem.find({
       _id: { $in: problemIds },
-      createdBy: req.user.id
+      createdBy: req.user._id
     });
 
     if (problems.length !== problemIds.length) {
@@ -27,28 +38,32 @@ export const createRoom = async (req, res) => {
       });
     }
 
-    // Build problems array with order and status
+    // Build problems array with order and initial status
     const problemsArray = problemIds.map((id, index) => ({
       problem: id,
       order: index,
-      status: index === 0 ? 'active' : 'pending'  // First problem is active by default
+      status: index === 0 ? 'active' : 'pending'
     }));
 
-    // Generate short unique room code
+    // Generate unique short room code
     const roomId = crypto.randomBytes(4).toString('hex');
 
     const room = new Room({
       roomId,
       name: name?.trim() || undefined,
-      host: req.user.id,
-      participants: [req.user.id],
+      host: req.user._id,
+      participants: [req.user._id],
       problems: problemsArray,
       activeProblemIndex: 0
     });
 
     await room.save();
 
-    // Populate useful data for response
+    // Set active room for the host
+    req.user.activeRoom = room._id;
+    await req.user.save();
+
+    // Populate response data
     const populatedRoom = await Room.findById(room._id)
       .populate('host', 'username name avatar')
       .populate('problems.problem', 'title difficulty');
@@ -106,6 +121,15 @@ export const joinRoom = async (req, res) => {
   try {
     const room = await Room.findOne({ roomId: req.params.roomId });
 
+    // Prevent joining if already in another room
+    if (req.user.activeRoom && req.user.activeRoom.toString() !== room?._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are already in another room',
+        currentRoomId: req.user.activeRoom.roomId
+      });
+    }
+
     if (!room) {
       return res.status(404).json({
         success: false,
@@ -120,10 +144,8 @@ export const joinRoom = async (req, res) => {
       });
     }
 
-    
-
     // Already in room?
-    if (room.participants.some(p => p.toString() === req.user.id)) {
+    if (room.participants.some(p => p.toString() === req.user._id.toString())) {
       return res.json({
         success: true,
         message: 'Already in room',
@@ -131,8 +153,13 @@ export const joinRoom = async (req, res) => {
       });
     }
 
-    room.participants.push(req.user.id);
+    // Add user to participants
+    room.participants.push(req.user._id);
     await room.save();
+
+    // Set active room for the user
+    req.user.activeRoom = room._id;
+    await req.user.save();
 
     res.json({
       success: true,
@@ -145,8 +172,6 @@ export const joinRoom = async (req, res) => {
   }
 };
 
-
-// PATCH /api/rooms/:roomId/end
 export const endRoom = async (req, res) => {
   try {
     const room = await Room.findOne({ roomId: req.params.roomId });
@@ -158,8 +183,7 @@ export const endRoom = async (req, res) => {
       });
     }
 
-    // Only host can end the room
-    if (room.host.toString() !== req.user.id) {
+    if (room.host.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
         message: 'Only the host can end the meeting'
@@ -173,31 +197,114 @@ export const endRoom = async (req, res) => {
       });
     }
 
-    // End the room
+    // Mark room as ended
     room.status = 'ended';
-    // Optional: clear participants if you want to force disconnect everyone
-    // room.participants = [];
+
+    // Remove all participants
+    room.participants = [];
+
     await room.save();
 
-    // Optional: you can emit socket event to all participants in the room
-    // io.to(room.roomId).emit('room-ended', { message: 'The host ended the meeting' });
-
-    // Assuming you have io from socket.io
-    // req.io.to(room.roomId).emit('room-ended', {
-    //   message: 'The host has ended the meeting',
-    //   roomId: room.roomId
-    // });
+    // Clear activeRoom for ALL users who had this room
+    await User.updateMany(
+      { activeRoom: room._id },
+      { $set: { activeRoom: null } }
+    );
 
     res.status(200).json({
       success: true,
-      message: 'Meeting ended successfully',
+      message: 'Meeting ended successfully. All participants have been removed.',
       data: { roomId: room.roomId, status: room.status }
     });
   } catch (error) {
     console.error('End room error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error'
+      message: `Server error: ${error.message}`
     });
+  }
+};
+
+export const leaveRoom = async (req, res) => {
+  try {
+    const room = await Room.findOne({ roomId: req.params.roomId });
+
+    if (!room) {
+      return res.status(404).json({
+        success: false,
+        message: 'Room not found'
+      });
+    }
+
+    // Remove user from participants
+    room.participants = room.participants.filter(
+      id => id.toString() !== req.user._id.toString()
+    );
+
+    // If host leaves → end the room completely
+    if (room.host.toString() === req.user._id.toString()) {
+      room.status = 'ended';
+      room.participants = []; // force remove everyone
+    }
+
+    await room.save();
+
+    // Force clear activeRoom for this user
+    await User.findByIdAndUpdate(req.user._id, {
+      $set: { activeRoom: null }
+    });
+
+    res.json({
+      success: true,
+      message: 'Left room successfully'
+    });
+  } catch (error) {
+    console.error('Leave room error:', error);
+    res.status(500).json({
+      success: false,
+      message: `Server error: ${error.message}`
+    });
+  }
+};
+
+export const switchActiveProblem = async (req, res) => {
+  try {
+    const { index } = req.body;
+
+    const room = await Room.findOne({ roomId: req.params.roomId });
+
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    if (room.host.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the host can switch problems'
+      });
+    }
+
+    if (index < 0 || index >= room.problems.length) {
+      return res.status(400).json({ success: false, message: 'Invalid problem index' });
+    }
+
+    // Update previous problem status
+    const currentIdx = room.activeProblemIndex;
+    room.problems[currentIdx].status = 'completed';
+
+    // Set new active problem
+    room.activeProblemIndex = index;
+    room.problems[index].status = 'active';
+
+    await room.save();
+
+    res.json({
+      success: true,
+      message: 'Active problem switched successfully',
+      data: { activeProblemIndex: index }
+    });
+  } catch (error) {
+    console.error('Switch problem error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };

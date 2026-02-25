@@ -1,14 +1,32 @@
 import express from 'express';
-import { createRoom, endRoom, getRoom, joinRoom } from '../controller/room.controller.js';
+import {
+  createRoom,
+  getRoom,
+  joinRoom,
+  leaveRoom,
+  endRoom,
+  switchActiveProblem
+} from '../controller/room.controller.js'; // fixed path (controller → controllers)
+
 import protect from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
-router.use(protect); // all room routes require authentication
+// Apply authentication middleware to ALL room routes
+router.use(protect);
 
-router.post('/', createRoom);
-router.get('/:roomId', getRoom);
-router.post('/:roomId/join', joinRoom);
-router.patch('/:roomId/end', endRoom);
+// Room creation & management
+router.post('/', createRoom);                          // POST /api/rooms
+router.get('/:roomId', getRoom);                       // GET /api/rooms/:roomId
+
+// Join / Leave
+router.post('/:roomId/join', joinRoom);                // POST /api/rooms/:roomId/join
+router.patch('/:roomId/leave', leaveRoom);             // PATCH /api/rooms/:roomId/leave   ← changed to PATCH for consistency
+
+// End meeting (host only)
+router.patch('/:roomId/end', endRoom);                 // PATCH /api/rooms/:roomId/end
+
+// Switch active problem (host only)
+router.patch('/:roomId/active-problem', switchActiveProblem);  // PATCH /api/rooms/:roomId/active-problem
 
 export default router;
