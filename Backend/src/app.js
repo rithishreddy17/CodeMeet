@@ -21,6 +21,42 @@ const io = new Server(httpServer, {
   }
 });
 
+io.on('connection', (socket) => {
+  console.log('User connected:', socket.id);
+
+  socket.on('join-room', (roomId) => {
+    socket.join(roomId);
+    console.log(`User ${socket.id} joined room ${roomId}`);
+  });
+
+  socket.on('output-updated', (data) => {
+    socket.to(data.roomId).emit('output-updated', data);
+  });
+
+  socket.on('problem-accepted', (data) => {
+    socket.to(data.roomId).emit('problem-accepted', data);
+  });
+
+  socket.on('problem-switched', (data) => {
+    socket.to(data.roomId).emit('problem-switched', data);
+  });
+
+  socket.on('language-changed', (data) => {
+    socket.to(data.roomId).emit('language-changed', data);
+  });
+
+  socket.on('chat-message', ({ roomId, message }) => {
+
+  io.to(roomId).emit('chat-message', message);
+  console.log(`Chat message in room ${roomId}: ${message.text}`);
+
+});
+
+  socket.on('disconnect', () => {
+    console.log('User disconnected:', socket.id);
+  });
+});
+
 app.use(cors());
 app.use(express.json());
 
@@ -30,19 +66,6 @@ app.use('/api/problems', problemRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/code', codeRouter);
 
-// Basic socket connection
-io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
-
-  socket.on('join-room', (roomId) => {
-    socket.join(roomId);
-    console.log(`User ${socket.id} joined room ${roomId}`);
-  });
-
-  socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
-  });
-});
 
 // Connect to MongoDB
 mongoose.connect('mongodb://localhost:27017/codemeet')

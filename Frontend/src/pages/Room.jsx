@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import io from 'socket.io-client';
+
 import {
   Loader2,
   Users,
@@ -38,13 +40,22 @@ const LANGUAGE_OPTIONS = [
   { value: 'php', label: 'PHP' },
 ];
 
-// Helper to get current user ID
+// Helpers
 const getCurrentUserId = () => {
   try {
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
-    return user?._id ?? user?.id ?? null;
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    return user?._id || user?.id || null;
   } catch {
     return null;
+  }
+};
+
+const getCurrentUsername = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    return user?.username || 'You';
+  } catch {
+    return 'You';
   }
 };
 
@@ -63,27 +74,37 @@ const Room = () => {
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [isMicOn, setIsMicOn] = useState(true);
 
+  // Chat state
   const [messages, setMessages] = useState([
-    { id: 1, from: 'System', text: 'Welcome to CodeTogether! Real-time collab active', time: 'Just now' },
+    { id: 1, username: 'System', text: 'Welcome to CodeTogether! Real-time collab active', time: 'Just now' },
   ]);
   const [chatInput, setChatInput] = useState('');
 
-  const [selectedLanguage, setSelectedLanguage] = useState('javascript');
+  const currentUserId = getCurrentUserId();
+  const currentUsername = getCurrentUsername();
 
-  // Track locally accepted problems
+  const isHost = room?.host?._id?.toString() === currentUserId?.toString();
+
+  const [selectedLanguage, setSelectedLanguage] = useState('javascript');
   const [acceptedProblems, setAcceptedProblems] = useState(new Set());
 
-  const currentUserId = getCurrentUserId();
-
-  // Monaco + Yjs refs
+  // Refs
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const yDocRef = useRef(null);
   const providerRef = useRef(null);
   const bindingRef = useRef(null);
+  const socketRef = useRef(null);
+  const messagesEndRef = useRef(null);
 
   const [editorReady, setEditorReady] = useState(false);
 
+  // Debug current user once
+  useEffect(() => {
+    console.log('Current user:', { id: currentUserId, name: currentUsername });
+  }, [currentUserId, currentUsername]);
+
+  // Fetch room
   useEffect(() => {
     const fetchRoom = async () => {
       try {
@@ -98,14 +119,23 @@ const Room = () => {
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        setRoom(res.data.data);
+        const roomData = res.data?.data || res.data;
 
-        if (res.data.data.problems?.length > 0) {
-          const activeIdx = res.data.data.activeProblemIndex ?? 0;
-          setCurrentProblem(res.data.data.problems[activeIdx]?.problem);
+        if (!roomData) {
+          toast.error('Room not found');
+          navigate('/dashboard');
+          return;
+        }
+
+        setRoom(roomData);
+
+        if (roomData.problems?.length > 0) {
+          const activeIdx = roomData.activeProblemIndex ?? 0;
+          setCurrentProblem(roomData.problems[activeIdx]?.problem);
         }
       } catch (err) {
-        toast.error(err.response?.data?.message || 'Room not found');
+        console.error('Room fetch error:', err);
+        toast.error(err.response?.data?.message || 'Failed to load room');
         navigate('/dashboard');
       } finally {
         setLoading(false);
@@ -115,14 +145,69 @@ const Room = () => {
     fetchRoom();
   }, [roomId, navigate]);
 
-  const isHost = room?.host?._id?.toString() === currentUserId?.toString();
+  // Socket.io
+  useEffect(() => {
+    socketRef.current = io('http://localhost:5000');
 
-  // ─── Monaco + Yjs Setup ────────────────────────────────────────────────
+    socketRef.current.emit('join-room', roomId);
+
+    socketRef.current.on('chat-message', (incomingMessage) => {
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === incomingMessage.id)) {
+          return prev;
+        }
+        return [...prev, incomingMessage];
+      });
+    });
+
+    socketRef.current.on('output-updated', ({ output }) => {
+      setExecutionOutput(output);
+    });
+
+    socketRef.current.on('problem-accepted', ({ problemId }) => {
+      setAcceptedProblems((prev) => new Set([...prev, problemId]));
+    });
+
+    socketRef.current.on('problem-switched', ({ activeProblemIndex, problem }) => {
+      setRoom((prev) => ({ ...prev, activeProblemIndex }));
+      setCurrentProblem(problem);
+    });
+
+    socketRef.current.on('language-changed', ({ language }) => {
+      setSelectedLanguage(language);
+    });
+
+    return () => {
+      socketRef.current?.disconnect();
+    };
+  }, [roomId]);
+
+  // Auto-scroll
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSendChat = () => {
+    if (!chatInput.trim()) return;
+
+    const message = {
+      id: Date.now() + Math.random(),
+      userId: currentUserId,
+      username: currentUsername,
+      text: chatInput.trim(),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    socketRef.current?.emit('chat-message', { roomId, message });
+
+    setMessages((prev) => [...prev, message]);
+    setChatInput('');
+  };
+
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
 
-    // Prevent double binding
     if (bindingRef.current) return;
 
     try {
@@ -130,16 +215,16 @@ const Room = () => {
       yDocRef.current = ydoc;
 
       const provider = new WebsocketProvider(
-        'wss://y-websocket.fly.dev',
+        'wss://demos.yjs.dev',
         `codetogether-room-${roomId}`,
-        ydoc
+        ydoc,
+        { connect: true }
       );
       providerRef.current = provider;
 
       const ytext = ydoc.getText('monaco');
 
       const model = editor.getModel();
-
       if (!model) {
         toast.error('Editor model not ready');
         return;
@@ -157,10 +242,7 @@ const Room = () => {
       monaco.editor.setModelLanguage(model, selectedLanguage);
 
       if (ytext.length === 0) {
-        ytext.insert(
-          0,
-          '// Welcome to collaborative coding!\n// Select language above\n\n'
-        );
+        ytext.insert(0, '// Welcome to collaborative coding!\n// Type here – everyone sees it\n\n');
       }
 
       setEditorReady(true);
@@ -191,7 +273,6 @@ const Room = () => {
     };
   }, [roomId]);
 
-  // ─── Run Code ──────────────────────────────────────────────────────────
   const runCode = async () => {
     if (!editorRef.current || !editorReady) return toast.error('Editor not ready');
 
@@ -215,7 +296,11 @@ const Room = () => {
       );
 
       if (res.data.success) {
-        setExecutionOutput(res.data.output?.trim() || '(no output)');
+        const output = res.data.output?.trim() || '(no output)';
+        setExecutionOutput(output);
+
+        socketRef.current?.emit('output-updated', { output, roomId });
+
         toast.success('Executed successfully');
       } else {
         setExecutionOutput(res.data.error || 'Execution failed');
@@ -230,7 +315,6 @@ const Room = () => {
     }
   };
 
-  // ─── Submit Code ───────────────────────────────────────────────────────
   const submitCode = async () => {
     if (!editorRef.current || !editorReady) return toast.error('Editor not ready');
 
@@ -255,7 +339,13 @@ const Room = () => {
       if (res.data.success && res.data.verdict === 'Accepted') {
         toast.success('Accepted! 🎉', { duration: 5000 });
         setExecutionOutput('Accepted ✓\nAll test cases passed');
+
         setAcceptedProblems((prev) => new Set([...prev, currentProblem._id]));
+
+        socketRef.current?.emit('problem-accepted', {
+          roomId,
+          problemId: currentProblem._id,
+        });
       } else {
         toast.error(res.data.message || 'Wrong Answer');
         setExecutionOutput(res.data.message || 'Wrong Answer\nSome test cases failed');
@@ -271,18 +361,6 @@ const Room = () => {
 
   const toggleVideo = () => setIsVideoOn((prev) => !prev);
   const toggleMic = () => setIsMicOn((prev) => !prev);
-
-  const handleSendChat = () => {
-    if (!chatInput.trim()) return;
-    const newMsg = {
-      id: Date.now(),
-      from: 'You',
-      text: chatInput.trim(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages((prev) => [...prev, newMsg]);
-    setChatInput('');
-  };
 
   const handleLeaveOrEnd = async () => {
     const token = localStorage.getItem('token');
@@ -337,6 +415,15 @@ const Room = () => {
       }
     }
   };
+  const handleLanguageChange = (e) => {
+  const newLang = e.target.value;
+  setSelectedLanguage(newLang);
+
+  socketRef.current?.emit('language-changed', {
+    roomId,
+    language: newLang,
+  });
+};
 
   const switchProblem = async (newIndex) => {
     if (!room?.problems || newIndex < 0 || newIndex >= room.problems.length) {
@@ -358,6 +445,13 @@ const Room = () => {
           activeProblemIndex: newIndex,
         }));
         setCurrentProblem(room.problems[newIndex]?.problem);
+
+        socketRef.current?.emit('problem-switched', {
+          roomId,
+          activeProblemIndex: newIndex,
+          problem: room.problems[newIndex]?.problem,
+        });
+
         toast.success(`Switched to problem ${newIndex + 1}`);
       }
     } catch (err) {
@@ -379,13 +473,14 @@ const Room = () => {
   const totalProblems = room.problems?.length || 0;
   const currentIndex = room.activeProblemIndex ?? 0;
   const currentQuestionNumber = currentIndex + 1;
+  const isAccepted = acceptedProblems.has(currentProblem?._id);
 
   return (
     <div className="min-h-screen bg-[#0f0f1a] flex flex-col">
       <MainHeader />
 
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-        {/* LEFT: Problem Details + Selection */}
+        {/* LEFT: Problem Details */}
         <div className="w-full md:w-72 lg:w-80 bg-slate-900 border-r border-slate-800 flex flex-col">
           <div className="flex-1 p-5 overflow-y-auto">
             <h2 className="text-xl font-bold text-cyan-400 mb-5">Current Problem</h2>
@@ -394,7 +489,7 @@ const Room = () => {
               <div className="space-y-5 text-sm">
                 <div className="flex justify-between items-start">
                   <h3 className="text-lg font-semibold text-white mb-2">{currentProblem.title}</h3>
-                  {acceptedProblems.has(currentProblem._id) && (
+                  {isAccepted && (
                     <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-700/70 text-green-100 text-xs font-medium rounded-full">
                       <CheckCircle size={14} /> Accepted
                     </span>
@@ -404,11 +499,9 @@ const Room = () => {
                 <div className="flex flex-wrap gap-2 mb-3">
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                      currentProblem.difficulty === 'Easy'
-                        ? 'bg-green-700/40 text-green-300'
-                        : currentProblem.difficulty === 'Medium'
-                        ? 'bg-yellow-700/40 text-yellow-300'
-                        : 'bg-red-700/40 text-red-300'
+                      currentProblem.difficulty === 'Easy' ? 'bg-green-700/40 text-green-300' :
+                      currentProblem.difficulty === 'Medium' ? 'bg-yellow-700/40 text-yellow-300' :
+                      'bg-red-700/40 text-red-300'
                     }`}
                   >
                     {currentProblem.difficulty}
@@ -466,7 +559,7 @@ const Room = () => {
             )}
           </div>
 
-          {/* Problem Selection at bottom – UPDATED STATUS DISPLAY */}
+          {/* Problem Selection */}
           <div className="border-t border-slate-700 p-5 bg-slate-950">
             <h3 className="text-lg font-semibold text-white mb-4">Problems in Session</h3>
 
@@ -517,9 +610,7 @@ const Room = () => {
                     <div
                       key={problemId}
                       className={`p-3.5 rounded-lg border text-sm transition-colors ${
-                        isCurrent
-                          ? 'bg-cyan-900/30 border-cyan-500'
-                          : 'bg-slate-800/50 border-slate-700 hover:bg-slate-800'
+                        isCurrent ? 'bg-cyan-900/30 border-cyan-500' : 'bg-slate-800/50 border-slate-700 hover:bg-slate-800'
                       }`}
                     >
                       <p className="font-medium text-white truncate">{p.problem.title}</p>
@@ -538,16 +629,18 @@ const Room = () => {
           </div>
         </div>
 
-        {/* MIDDLE: Editor + IO + Controls */}
+        {/* MIDDLE: Editor + Output */}
         <div className="flex-1 bg-slate-950 flex flex-col overflow-hidden">
-          {/* Editor with language selector */}
           <div className="flex-1 relative bg-[#1e1e2e] border-b border-slate-800">
             <div className="absolute top-3 right-4 z-10 flex items-center gap-3">
               <select
                 value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value)}
-                className="bg-slate-800 text-white border border-slate-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-cyan-500 shadow-sm"
+                onChange={(e) => {
+                  handleLanguageChange(e);
+                  setSelectedLanguage(e.target.value)
+                }}
                 disabled={!editorReady}
+                className="bg-slate-800 text-white border border-slate-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-cyan-500 shadow-sm"
               >
                 {LANGUAGE_OPTIONS.map((lang) => (
                   <option key={lang.value} value={lang.value}>
@@ -561,7 +654,6 @@ const Room = () => {
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 z-20 gap-4">
                 <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
                 <p className="text-slate-300 text-lg">Loading collaborative editor...</p>
-                <p className="text-slate-500 text-sm">Connecting to real-time sync...</p>
               </div>
             )}
 
@@ -584,7 +676,6 @@ const Room = () => {
             />
           </div>
 
-          {/* Test Case & Execution */}
           <div className="bg-slate-900 p-5 border-b border-slate-800">
             <h4 className="text-cyan-400 font-semibold mb-4">Test Case & Execution</h4>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -618,7 +709,6 @@ const Room = () => {
             </div>
           </div>
 
-          {/* Fixed Bottom Controls */}
           <div className="h-16 bg-slate-900 border-t border-slate-800 flex items-center px-6 shrink-0">
             <div className="flex gap-4">
               <button
@@ -712,24 +802,39 @@ const Room = () => {
             </div>
           </div>
 
+          {/* Chat Section */}
           <div className="flex-1 flex flex-col min-h-0 p-5">
             <h3 className="text-lg font-semibold text-white mb-3">💬 Chat</h3>
 
-            <div className="flex-1 bg-slate-950 rounded-2xl p-4 overflow-y-auto space-y-4 text-sm">
-              {messages.map((msg) => (
-                <div key={msg.id} className={`flex ${msg.from === 'You' ? 'justify-end' : 'justify-start'}`}>
+            <div 
+              className="flex-1 bg-slate-950 rounded-2xl p-4 overflow-y-auto space-y-3 text-sm"
+              style={{ maxHeight: 'calc(100vh - 280px)' }} // prevents growing too tall
+            >
+              {messages.map((msg) => {
+                const isMyMessage = msg.userId === currentUserId;
+
+                return (
                   <div
-                    className={`max-w-[85%] px-4 py-3 rounded-3xl ${
-                      msg.from === 'You' ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-200'
-                    }`}
+                    key={msg.id}
+                    className={`flex ${isMyMessage ? 'justify-end' : 'justify-start'}`}
                   >
-                    <div className="text-[10px] opacity-70 mb-1">
-                      {msg.from} • {msg.time}
+                    <div
+                      className={`max-w-[75%] px-4 py-3 rounded-2xl break-words shadow-sm ${
+                        isMyMessage
+                          ? 'bg-cyan-600 text-white rounded-br-none'
+                          : 'bg-slate-800 text-slate-100 rounded-bl-none'
+                      }`}
+                    >
+                      <div className="text-[11px] opacity-80 mb-1 flex items-center gap-1.5">
+                        <span className="font-medium">{msg.username}</span>
+                        <span className="text-[10px] opacity-60">• {msg.time}</span>
+                      </div>
+                      <div className="leading-relaxed">{msg.text}</div>
                     </div>
-                    <div>{msg.text}</div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
+              <div ref={messagesEndRef} />
             </div>
 
             <div className="mt-4 flex gap-2">
@@ -737,7 +842,12 @@ const Room = () => {
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendChat();
+                  }
+                }}
                 placeholder="Type a message..."
                 className="flex-1 bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-2xl px-5 py-3 text-sm outline-none placeholder:text-slate-500"
               />
