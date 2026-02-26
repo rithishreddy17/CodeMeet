@@ -189,7 +189,7 @@ const ProblemAdmin = () => {
 
           <button
             onClick={openCreateForm}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white font-medium rounded-lg shadow-lg shadow-cyan-500/20 transition-all"
+            className="flex items-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg shadow-lg shadow-cyan-500/20 transition-all"
           >
             <Plus size={20} />
             Create Problem

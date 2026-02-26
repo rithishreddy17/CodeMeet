@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import authRoutes from './routes/auth.routes.js';
 import problemRoutes from './routes/problem.routes.js';
 import roomRoutes from './routes/room.routes.js';
+import codeRouter from './routes/code.js';
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/problems', problemRoutes);
 app.use('/api/rooms', roomRoutes);
+app.use('/api/code', codeRouter);
 
 // Basic socket connection
 io.on('connection', (socket) => {
