@@ -4,6 +4,7 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import startYjsServer from './yjsServer.js';
 
 import authRoutes from './routes/auth.routes.js';
 import problemRoutes from './routes/problem.routes.js';
@@ -124,3 +125,5 @@ const PORT = process.env.PORT || 5000;
 httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+startYjsServer();   
