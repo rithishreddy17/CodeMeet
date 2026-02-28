@@ -12,7 +12,8 @@ const JoinRoom = () => {
 
   const handleJoin = async (e) => {
     e.preventDefault();
-    if (!roomCode.trim()) {
+    const code = roomCode.trim().toLowerCase();
+    if (!code) {
       toast.error('Please enter a room code');
       return;
     }
@@ -29,18 +30,28 @@ const JoinRoom = () => {
         return;
       }
 
-      // Call join endpoint
+        // attempt to join directly; the server will respond 404 if the room
+      // doesn't exist and 403 for other join failures.
       const res = await axios.post(
-        `http://localhost:5000/api/rooms/${roomCode.trim()}/join`,
+        `http://localhost:5000/api/rooms/${code}/join`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (res.data.success) {
-        navigate(`/room/${roomCode.trim()}`);
+        navigate(`/room/${code}`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Invalid room code or cannot join');
+      const status = err.response?.status;
+      if (status === 404) {
+        toast.error('No room exists with that code');
+      } else if (status === 403) {
+        toast.error(err.response?.data?.message || 'Cannot join room');
+      } else if (status === 401) {
+        toast.error('Please login to join');
+      } else {
+        toast.error(err.response?.data?.message || 'Invalid room code or cannot join');
+      }
     } finally {
       setLoading(false);
     }
