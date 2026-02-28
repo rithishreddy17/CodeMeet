@@ -232,7 +232,8 @@ const Room = () => {
   const [executionOutput,  setExecutionOutput]  = useState('');
   const [isRunning,        setIsRunning]        = useState(false);
   const [isSubmitting,     setIsSubmitting]     = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState('javascript');
+  // default language for the code editor (was JavaScript)
+  const [selectedLanguage, setSelectedLanguage] = useState('cpp');
   const [editorReady,      setEditorReady]      = useState(false);
   const [yjsStatus,        setYjsStatus]        = useState('connecting');
   const [collaborators,    setCollaborators]    = useState([]);
