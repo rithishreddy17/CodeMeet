@@ -6,6 +6,12 @@ import Problem from '../models/Problem.js';
 
 const router = express.Router();
 
+// Helper function to base64 encode strings
+const encodeBase64 = (str) => Buffer.from(str).toString('base64');
+
+// Helper function to base64 decode strings
+const decodeBase64 = (str) => str ? Buffer.from(str, 'base64').toString() : '';
+
 const JUDGE0_PUBLIC = 'https://ce.judge0.com';
 
 // Judge0 language IDs (most common)
@@ -50,15 +56,16 @@ router.post('/execute', authMiddleware, async (req, res) => {
 
   try {
     const payload = {
-      source_code: code,
+      source_code: encodeBase64(code),
       language_id: langId,
-      stdin: input,
+      stdin: encodeBase64(input),
+      base64_encoded: true,
     };
 
     console.log('→ Sending to Judge0:', JSON.stringify(payload, null, 2));
 
     const response = await axios.post(
-      `${JUDGE0_PUBLIC}/submissions/?base64_encoded=false&wait=true`,
+      `${JUDGE0_PUBLIC}/submissions/?base64_encoded=true&wait=true`,
       payload,
       {
         headers: {
@@ -95,7 +102,7 @@ router.post('/execute', authMiddleware, async (req, res) => {
       });
     }
 
-    const output = (result.stdout || '').trim() || '(no output)';
+    const output = decodeBase64(result.stdout).trim() || '(no output)';
     console.log('→ Output:', output);
 
     res.json({
@@ -186,11 +193,12 @@ router.post('/submit', authMiddleware, async (req, res) => {
       console.log(`Expected:\n${tc.expected}`);
 
       const response = await axios.post(
-        `${JUDGE0_PUBLIC}/submissions/?base64_encoded=false&wait=true`,
+        `${JUDGE0_PUBLIC}/submissions/?base64_encoded=true&wait=true`,
         {
-          source_code: code,
+          source_code: encodeBase64(code),
           language_id: langId,
-          stdin: tc.input,
+          stdin: encodeBase64(tc.input),
+          base64_encoded: true,
         },
         {
           headers: {
@@ -221,7 +229,7 @@ router.post('/submit', authMiddleware, async (req, res) => {
         break;
       }
 
-      const actualOutput = (result.stdout || '').trim();
+      const actualOutput = decodeBase64(result.stdout).trim();
       const expectedOutput = tc.expected.trim();
 
       console.log('Actual Output:', actualOutput);
