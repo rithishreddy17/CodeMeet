@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { useUsername, useUserDispatch, useActiveRoom } from '../redux/hooks';
 
 const Dashboard = () => {
   const [sessions] = useState([
@@ -14,6 +15,9 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate();
+  const username = useUsername();
+  const activeRoom = useActiveRoom();
+  const { clearUser } = useUserDispatch();
 
   useEffect(() => {
     const fetchCurrentRoom = async () => {
@@ -24,12 +28,8 @@ const Dashboard = () => {
           return;
         }
 
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
-
-        if (user?.activeRoom) {
-          const roomId = user.activeRoom;
-
-          const res = await axios.get(`http://localhost:5000/api/rooms/${roomId}`, {
+        if (activeRoom) {
+          const res = await axios.get(`http://localhost:5000/api/rooms/${activeRoom}`, {
             headers: { Authorization: `Bearer ${token}` },
           });
 
@@ -45,11 +45,12 @@ const Dashboard = () => {
     };
 
     fetchCurrentRoom();
-  }, [navigate]);
+  }, [navigate, activeRoom]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    clearUser();
     toast.success('Logged out');
     navigate('/login');
   };
@@ -72,9 +73,9 @@ const Dashboard = () => {
         </div>
         <div className="flex items-center space-x-4">
           <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
-            R
+            {username?.slice(0, 1).toUpperCase() || 'U'}
           </div>
-          <span className="text-lg">Rithish</span>
+          <span className="text-lg">{username || 'User'}</span>
           <button
             onClick={handleLogout}
             className="text-gray-400 hover:text-white text-lg transition"
@@ -87,7 +88,7 @@ const Dashboard = () => {
       <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-10">
         {/* Greeting */}
         <div>
-          <h1 className="text-4xl font-bold mb-2">Welcome back, Rithish!</h1>
+          <h1 className="text-4xl font-bold mb-2">Welcome back, {username || 'User'}!</h1>
           <p className="text-lg text-gray-400">Ready to start your next coding session?</p>
         </div>
 

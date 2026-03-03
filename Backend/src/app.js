@@ -111,6 +111,12 @@ io.on('connection', (socket) => {
 app.use(cors());
 app.use(express.json());
 
+// Attach io instance to request for use in controllers
+app.use((req, res, next) => {
+  req.io = io;
+  next();
+});
+
 // Routes ...
 app.use('/api/auth', authRoutes);
 app.use('/api/problems', problemRoutes);

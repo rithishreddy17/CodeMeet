@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useUserDispatch } from './redux/hooks';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -15,6 +17,21 @@ import RoomEnded from './pages/RoomEnded.jsx';
 
 
 function App() {
+  const { hydrateUser } = useUserDispatch();
+
+  // Hydrate user data from localStorage on app mount
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      try {
+        const userData = JSON.parse(storedUser);
+        hydrateUser(userData);
+      } catch (err) {
+        console.error('Failed to hydrate user:', err);
+      }
+    }
+  }, [hydrateUser]);
+
   return (
     <>
       <Toaster position="top-center" />

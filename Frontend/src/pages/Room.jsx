@@ -26,6 +26,7 @@ import Editor from '@monaco-editor/react';
 import * as Y from 'yjs';
 import { MonacoBinding } from 'y-monaco';
 import { WebsocketProvider } from 'y-websocket';
+import { useUserId, useUsername, useUserDispatch } from '../redux/hooks';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -75,12 +76,6 @@ const AVATAR_GRADIENTS = [
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const getCurrentUserId = () => {
-  try { const u = JSON.parse(localStorage.getItem('user') || '{}'); return u?._id || u?.id || null; } catch { return null; }
-};
-const getCurrentUsername = () => {
-  try { const u = JSON.parse(localStorage.getItem('user') || '{}'); return u?.username || 'You'; } catch { return 'You'; }
-};
 const hashColor = (str) =>
   CURSOR_COLORS[str.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % CURSOR_COLORS.length];
 const hashGradient = (str) =>
@@ -224,6 +219,11 @@ const Room = () => {
   const { roomId } = useParams();
   const navigate   = useNavigate();
 
+  // Redux hooks
+  const currentUserId   = useUserId();
+  const currentUsername = useUsername();
+  const { leaveRoom } = useUserDispatch();
+
   const [room,             setRoom]             = useState(null);
   const [loading,          setLoading]          = useState(true);
   const [currentProblem,   setCurrentProblem]   = useState(null);
@@ -250,9 +250,9 @@ const Room = () => {
   ]);
   const [chatInput, setChatInput] = useState('');
 
-  const currentUserId   = getCurrentUserId();
-  const currentUsername = getCurrentUsername();
+  // Redux hooks
   const isHost = room?.host?._id?.toString() === currentUserId?.toString();
+  const { joinRoom: joinRoomRedux } = useUserDispatch();
 
   // refs
   const localStreamRef      = useRef(null);
@@ -284,6 +284,29 @@ const Room = () => {
         setRoom(roomData);
         if (roomData.problems?.length > 0) {
           setCurrentProblem(roomData.problems[roomData.activeProblemIndex ?? 0]?.problem);
+        }
+
+        // Join the room (add user to participants)
+        try {
+          await axios.post(`http://localhost:5000/api/rooms/${roomId}/join`, {}, { headers: { Authorization: `Bearer ${token}` } });
+          // Update Redux state and localStorage
+          const userStr = localStorage.getItem('user');
+          if (userStr) {
+            const userData = JSON.parse(userStr);
+            userData.activeRoom = roomId;
+            localStorage.setItem('user', JSON.stringify(userData));
+          }
+          // Dispatch Redux action
+          joinRoomRedux({ roomId });
+        } catch (joinErr) {
+          // User might already be in room, which is fine
+          if (joinErr.response?.status !== 403) {
+            console.warn('Could not join room:', joinErr.message);
+          } else {
+            // Already in another room error
+            toast.error('You are already in another room');
+            navigate('/dashboard');
+          }
         }
       } catch (err) {
         toast.error(err.response?.data?.message || 'Failed to load room');
@@ -487,6 +510,18 @@ const Room = () => {
     socket.on('problem-accepted',({ problemId })                   => setAcceptedProblems((prev) => new Set([...prev, problemId])));
     socket.on('problem-switched',({ activeProblemIndex, problem }) => { setRoom((p) => ({ ...p, activeProblemIndex })); setCurrentProblem(problem); });
     socket.on('language-changed',({ language })                    => setSelectedLanguage(language));
+    socket.on('meeting-ended', () => {
+      // Clear user activeRoom from localStorage and Redux
+      const userStr = localStorage.getItem('user');
+      if (userStr) {
+        const userData = JSON.parse(userStr);
+        userData.activeRoom = null;
+        localStorage.setItem('user', JSON.stringify(userData));
+      }
+      leaveRoom();
+      toast.error('Host ended the meeting. Returning to dashboard...', { duration: 3000 });
+      setTimeout(() => navigate('/dashboard'), 1000);
+    });
 
     return () => {
       socket.disconnect();
@@ -720,19 +755,38 @@ const Room = () => {
   const handleLeaveOrEnd = async () => {
     const token = localStorage.getItem('token');
     if (!token) { navigate('/login'); return; }
-    const clearUser = () => {
-      try { const u = JSON.parse(localStorage.getItem('user') || '{}'); u.activeRoom = null; localStorage.setItem('user', JSON.stringify(u)); } catch {}
-    };
     if (isHost) {
       if (!window.confirm('End meeting for everyone?')) return;
       try {
-        await axios.patch(`http://localhost:5000/api/rooms/${roomId}/end`, {}, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
-        clearUser(); navigate('/dashboard');
+        await axios.patch(`http://localhost:5000/api/rooms/${roomId}/end`, {}, { headers: { Authorization: `Bearer ${token}` } });
+        // Clear user activeRoom
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+          const userData = JSON.parse(userStr);
+          userData.activeRoom = null;
+          localStorage.setItem('user', JSON.stringify(userData));
+        }
+        leaveRoom();
+        toast.success('Meeting ended for everyone');
+        navigate('/dashboard');
       } catch (err) { toast.error(err.response?.data?.message || 'Failed to end meeting'); }
     } else {
       if (!window.confirm('Leave room?')) return;
-      try { await axios.patch(`http://localhost:5000/api/rooms/${roomId}/leave`, {}, { headers: { Authorization: `Bearer ${token}` } }); } catch {}
-      clearUser(); toast.success('You left the room'); navigate('/dashboard');
+      try {
+        await axios.patch(`http://localhost:5000/api/rooms/${roomId}/leave`, {}, { headers: { Authorization: `Bearer ${token}` } });
+        // Clear user activeRoom
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+          const userData = JSON.parse(userStr);
+          userData.activeRoom = null;
+          localStorage.setItem('user', JSON.stringify(userData));
+        }
+        leaveRoom();
+        toast.success('You left the room');
+        navigate('/dashboard');
+      } catch (err) {
+        toast.error(err.response?.data?.message || 'Failed to leave room');
+      }
     }
   };
 

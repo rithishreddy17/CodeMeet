@@ -211,6 +211,14 @@ export const endRoom = async (req, res) => {
       { $set: { activeRoom: null } }
     );
 
+    // Emit socket event to notify all users in the room that meeting has ended
+    if (req.io) {
+      req.io.to(req.params.roomId).emit('meeting-ended', {
+        message: 'The host has ended the meeting. You will be redirected to dashboard.',
+        roomId: req.params.roomId
+      });
+    }
+
     res.status(200).json({
       success: true,
       message: 'Meeting ended successfully. All participants have been removed.',

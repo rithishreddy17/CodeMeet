@@ -3,6 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
+import { useUserDispatch } from '../redux/hooks';
+import { use } from 'react';
 
 const Register = () => {
   const [form, setForm] = useState({
@@ -12,10 +14,18 @@ const Register = () => {
     password: ''
   });
   const navigate = useNavigate();
+  const { setUser } = useUserDispatch();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      navigate('/dashboard');
+    }
+  }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,6 +33,7 @@ const Register = () => {
       const res = await axios.post('http://localhost:5000/api/auth/register', form);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
+      setUser(res.data.user);
       toast.success('Registered successfully');
       navigate('/dashboard');
     } catch (err) {
