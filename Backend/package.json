@@ -12,6 +12,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@teamwork/websocket-json-stream": "^2.0.0",
     "axios": "^1.13.5",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.67.3",
@@ -21,13 +22,12 @@
     "express": "^5.2.1",
     "jest": "^30.2.0",
     "jsonwebtoken": "^9.0.3",
-    "lib0": "^0.2.117",
     "mongoose": "^8.22.1",
     "peer": "^1.0.2",
+    "reconnecting-websocket": "^4.4.0",
     "redis": "^5.10.0",
+    "sharedb": "^5.2.2",
     "socket.io": "^4.8.3",
-    "ws": "^8.19.0",
-    "y-protocols": "^1.0.7",
-    "yjs": "^13.6.29"
+    "ws": "^8.19.0"
   }
 }
