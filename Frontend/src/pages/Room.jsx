@@ -189,6 +189,64 @@ const Room = () => {
   const isVideoOnRef    = useRef(true);
   const isMicOnRef      = useRef(true);
   const selectedLangRef = useRef('cpp');
+  const isReloadRef     = useRef(false);
+
+  // ── Detect if this is a page reload ──────────────────────────────────────
+  useEffect(() => {
+    // Check if page was reloaded (as opposed to coming from another page)
+    const navType = window.performance.getEntriesByType('navigation')[0]?.type;
+    isReloadRef.current = navType === 'reload';
+  }, []);
+
+  // ── Show warning only on reload, not on tab close ────────────────────────
+useEffect(() => {
+  const handleBeforeUnload = (e) => {
+    // Only show warning if this is a reload, not when closing tab
+    if (isReloadRef.current) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  };
+  window.addEventListener('beforeunload', handleBeforeUnload);
+  return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+}, []);
+
+// ── Execute end/leave when the tab IS closed (NOT on reload) ──────────────
+useEffect(() => {
+  const handleUnload = () => {
+    // Don't end/leave if page is being reloaded
+    if (isReloadRef.current) return;
+
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    if (isHost) {
+      // End meeting for everyone - use fetch with keepalive to ensure request completes
+      fetch(`${SOCKET_URL}/api/rooms/${roomId}/end`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({}),
+        keepalive: true
+      }).catch(() => {});
+    } else {
+      // Leave room - use fetch with keepalive to ensure request completes
+      fetch(`${SOCKET_URL}/api/rooms/${roomId}/leave`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({}),
+        keepalive: true
+      }).catch(() => {});
+    }
+  };
+  window.addEventListener('unload', handleUnload);
+  return () => window.removeEventListener('unload', handleUnload);
+}, [roomId, isHost]);
 
   // Global autoplay unlock
   useEffect(() => {
