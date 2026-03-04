@@ -5,7 +5,8 @@ import {
   joinRoom,
   leaveRoom,
   endRoom,
-  switchActiveProblem
+  switchActiveProblem,
+  markProblemAccepted
 } from '../controller/room.controller.js'; // fixed path (controller → controllers)
 
 import protect from '../middleware/auth.middleware.js';
@@ -28,5 +29,7 @@ router.patch('/:roomId/end', endRoom);                 // PATCH /api/rooms/:room
 
 // Switch active problem (host only)
 router.patch('/:roomId/active-problem', switchActiveProblem);  // PATCH /api/rooms/:roomId/active-problem
+
+router.patch('/:roomId/accept-problem', markProblemAccepted);  // PATCH /api/rooms/:roomId/accept-problem
 
 export default router;

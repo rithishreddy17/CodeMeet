@@ -15,9 +15,6 @@ import Editor from '@monaco-editor/react';
 import { useCollabEditor } from '../hooks/useCollabEditor';
 import { useUserId, useUsername, useUserDispatch } from '../redux/hooks';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Constants
-// ─────────────────────────────────────────────────────────────────────────────
 const SOCKET_URL = 'http://localhost:5000';
 
 const LANGUAGE_OPTIONS = [
@@ -54,137 +51,57 @@ const AVATAR_GRADIENTS = [
 const strHash      = (s = '') => Math.abs(s.split('').reduce((a, c) => (a << 5) - a + c.charCodeAt(0), 0));
 const hashGradient = (s)      => AVATAR_GRADIENTS[strHash(s) % AVATAR_GRADIENTS.length];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// RemoteVideo  –  attaches a MediaStream to a <video> element safely
-// ─────────────────────────────────────────────────────────────────────────────
+// ── RemoteVideo ───────────────────────────────────────────────────────────────
 const RemoteVideo = ({ stream, isVideoOn }) => {
   const ref = useRef(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (stream && isVideoOn) {
-      if (el.srcObject !== stream) {
-        el.srcObject = stream;
-        el.play().catch(() => {});
-      }
-    } else {
-      el.srcObject = null;
-    }
+      if (el.srcObject !== stream) { el.srcObject = stream; el.play().catch(() => {}); }
+    } else { el.srcObject = null; }
   }, [stream, isVideoOn]);
-
-  return (
-    <video
-      ref={ref}
-      autoPlay
-      playsInline
-      className="w-full h-full object-cover"
-      style={{ display: stream && isVideoOn ? 'block' : 'none' }}
-    />
-  );
+  return <video ref={ref} autoPlay playsInline className="w-full h-full object-cover" style={{ display: stream && isVideoOn ? 'block' : 'none' }} />;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// LocalVideo  –  same but always muted (avoids echo)
-// ─────────────────────────────────────────────────────────────────────────────
+// ── LocalVideo ────────────────────────────────────────────────────────────────
 const LocalVideo = ({ stream, isVideoOn }) => {
   const ref = useRef(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (stream && isVideoOn) {
-      if (el.srcObject !== stream) {
-        el.srcObject = stream;
-        el.play().catch(() => {});
-      }
-    } else {
-      el.srcObject = null;
-    }
+      if (el.srcObject !== stream) { el.srcObject = stream; el.play().catch(() => {}); }
+    } else { el.srcObject = null; }
   }, [stream, isVideoOn]);
-
-  return (
-    <video
-      ref={ref}
-      autoPlay
-      playsInline
-      muted
-      className="w-full h-full object-cover"
-      style={{ display: stream && isVideoOn ? 'block' : 'none' }}
-    />
-  );
+  return <video ref={ref} autoPlay playsInline muted className="w-full h-full object-cover" style={{ display: stream && isVideoOn ? 'block' : 'none' }} />;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// RemoteAudio  –  hidden audio element for a peer's audio track
-//
-// FIX 1: Use the stream directly instead of creating a new MediaStream.
-//         Creating new MediaStream(stream.getAudioTracks()) loses tracks that
-//         haven't arrived yet (renegotiation / late tracks).
-//
-// FIX 2: Never unmount this element based on micOn — just mute/unmute.
-//         Unmounting destroys the element and breaks audio until full reconnect.
-//
-// FIX 3: Listen for 'addtrack' so late-arriving audio tracks auto-play.
-//
-// FIX 4: Robust autoplay — retry on user interaction instead of a single
-//         one-shot listener that can race with other handlers.
-// ─────────────────────────────────────────────────────────────────────────────
+// ── RemoteAudio ───────────────────────────────────────────────────────────────
 const RemoteAudio = ({ stream, isMicOn }) => {
   const ref = useRef(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el || !stream) return;
-
-    // Use the original stream directly — don't split audio tracks into a new
-    // MediaStream. If audio tracks haven't arrived yet, the 'addtrack' listener
-    // below will trigger a play() retry once they do.
     el.srcObject = stream;
-
     const tryPlay = () => el.play().catch(() => {});
     tryPlay();
-
-    // Re-attempt play when new tracks are added to the stream (e.g. after
-    // ICE renegotiation or when audio track arrives after video).
     stream.addEventListener('addtrack', tryPlay);
-
-    return () => {
-      stream.removeEventListener('addtrack', tryPlay);
-      el.srcObject = null;
-    };
+    return () => { stream.removeEventListener('addtrack', tryPlay); el.srcObject = null; };
   }, [stream]);
-
-  // Keep element always mounted — toggling micOn only mutes/unmutes.
-  // This is critical: unmounting would require a full WebRTC renegotiation
-  // to restore audio.
-  return (
-    <audio
-      ref={ref}
-      autoPlay
-      playsInline
-      muted={!isMicOn}
-      style={{ display: 'none' }}
-    />
-  );
+  return <audio ref={ref} autoPlay playsInline muted={!isMicOn} style={{ display: 'none' }} />;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// VideoTile  –  one participant tile (video + fallback avatar + badges)
-// ─────────────────────────────────────────────────────────────────────────────
+// ── VideoTile ─────────────────────────────────────────────────────────────────
+// FIX 2: accepts `isHost` from outside so remote peers can show the HOST badge
 const VideoTile = ({ stream, username, isVideoOn, isMicOn, isSelf, isHost, connectionState, gradient, localStream }) => {
   const initials = (username || '??').slice(0, 2).toUpperCase();
-
   return (
     <div className="group relative rounded-xl overflow-hidden bg-[#0d0d18] aspect-video ring-1 ring-white/5 hover:ring-cyan-500/30 shadow-[0_4px_24px_rgba(0,0,0,0.5)] transition-all duration-300">
-
-      {/* Video layer */}
       {isSelf
         ? <LocalVideo  stream={localStream} isVideoOn={isVideoOn} />
         : <RemoteVideo stream={stream}      isVideoOn={isVideoOn} />
       }
-
-      {/* Avatar fallback */}
       {(!isVideoOn || (!localStream && isSelf) || (!stream && !isSelf)) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#0d0d18] via-[#111827] to-[#0d0d18]">
           <div className={`absolute w-32 h-32 rounded-full bg-gradient-to-br ${gradient} opacity-10 blur-2xl`} />
@@ -193,23 +110,16 @@ const VideoTile = ({ stream, username, isVideoOn, isMicOn, isSelf, isHost, conne
           </div>
         </div>
       )}
-
-      {/* Scan-line overlay */}
       <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: 'repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px)' }} />
-
-      {/* Bottom bar */}
       <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end px-3 pb-2.5 gap-1.5">
         <span className="text-white text-xs font-semibold truncate flex-1 drop-shadow">{username || 'User'}</span>
         {isSelf && <span className="text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 backdrop-blur-sm">YOU</span>}
+        {/* HOST badge now shows for ANY tile where isHost=true, not just self */}
         {isHost && <span className="text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 backdrop-blur-sm">HOST</span>}
       </div>
-
-      {/* Mic indicator */}
       <div className={`absolute top-2 right-2 w-6 h-6 rounded-lg flex items-center justify-center backdrop-blur-sm ${isMicOn ? 'bg-white/5 border border-white/10' : 'bg-red-500/20 border border-red-500/30'}`}>
         {isMicOn ? <Mic size={12} className="text-emerald-400" /> : <MicOff size={12} className="text-red-400" />}
       </div>
-
-      {/* Connection state badge (remote peers only) */}
       {!isSelf && connectionState && connectionState !== 'connected' && (
         <div className={`absolute top-2 left-2 flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-sm
           ${connectionState === 'connecting'   ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30' : ''}
@@ -226,7 +136,7 @@ const VideoTile = ({ stream, username, isVideoOn, isMicOn, isSelf, isHost, conne
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-// Room  –  main component
+// Room
 // ═════════════════════════════════════════════════════════════════════════════
 const Room = () => {
   const { roomId } = useParams();
@@ -235,16 +145,14 @@ const Room = () => {
   const currentUsername = useUsername();
   const { leaveRoom, joinRoom: joinRoomRedux } = useUserDispatch();
 
-  // ── Collab editor ─────────────────────────────────────────────────────────
   const {
-    onMount:          onEditorMount,
+    onMount: onEditorMount,
     onLanguageChange: onCollabLanguageChange,
-    status:           collabStatus,
-    users:            collabUsers,
+    status: collabStatus,
+    users: collabUsers,
     myColor,
   } = useCollabEditor({ roomId, username: currentUsername });
 
-  // ── Room / problem state ──────────────────────────────────────────────────
   const [room,             setRoom]             = useState(null);
   const [loading,          setLoading]          = useState(true);
   const [currentProblem,   setCurrentProblem]   = useState(null);
@@ -254,23 +162,23 @@ const Room = () => {
   const [isSubmitting,     setIsSubmitting]     = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState('cpp');
 
-  // ── Media state ───────────────────────────────────────────────────────────
   const [isVideoOn,   setIsVideoOn]   = useState(true);
   const [isMicOn,     setIsMicOn]     = useState(true);
   const [localStream, setLocalStream] = useState(null);
 
-  // remotePeers: socketId → { username, stream, videoOn, micOn, connectionState }
+  // FIX 2: store the host's userId so every client knows which tile is the host
+  const [hostUserId, setHostUserId] = useState(null);
+
+  // remotePeers: socketId → { username, userId, stream, videoOn, micOn, connectionState }
   const [remotePeers, setRemotePeers] = useState({});
 
-  // ── Chat ──────────────────────────────────────────────────────────────────
   const [messages,  setMessages]  = useState([
     { id: 1, username: 'System', text: 'Welcome to CodeTogether!', time: 'Just now' },
   ]);
   const [chatInput, setChatInput] = useState('');
 
-  const isHost = room?.host?._id?.toString() === currentUserId?.toString();
+  const isHost = hostUserId && currentUserId && hostUserId.toString() === currentUserId.toString();
 
-  // ── Stable refs ───────────────────────────────────────────────────────────
   const socketRef       = useRef(null);
   const editorRef       = useRef(null);
   const monacoRef       = useRef(null);
@@ -282,89 +190,62 @@ const Room = () => {
   const isMicOnRef      = useRef(true);
   const selectedLangRef = useRef('cpp');
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // FIX: Global autoplay unlock
-  // Some browsers (Chrome, Safari) block autoplay until the first user gesture.
-  // This single handler resumes ALL paused audio/video elements on first click,
-  // covering any <audio> elements that silently failed to play.
-  // ─────────────────────────────────────────────────────────────────────────
+  // Global autoplay unlock
   useEffect(() => {
     const unlock = () => {
       document.querySelectorAll('audio, video').forEach((el) => {
-        if (el.paused && el.srcObject) {
-          el.play().catch(() => {});
-        }
+        if (el.paused && el.srcObject) el.play().catch(() => {});
       });
     };
     document.addEventListener('click', unlock);
     return () => document.removeEventListener('click', unlock);
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // WebRTC helpers
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── WebRTC helpers ────────────────────────────────────────────────────────
   const createPeerConnection = useCallback((remoteSocketId, username, initiator) => {
     if (rtcPeers.current[remoteSocketId]) return rtcPeers.current[remoteSocketId];
-
     const socket = socketRef.current;
     const pc     = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-
     iceBuffer.current[remoteSocketId] = [];
 
-    // ── Add local tracks ───────────────────────────────────────────────────
     const stream = localStreamRef.current;
-    if (stream) {
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-    }
+    if (stream) stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
-    // ── ICE candidate ──────────────────────────────────────────────────────
     pc.onicecandidate = ({ candidate }) => {
-      if (candidate) {
-        socket.emit('ice-candidate', { toSocketId: remoteSocketId, candidate });
-      }
+      if (candidate) socket.emit('ice-candidate', { toSocketId: remoteSocketId, candidate });
     };
 
-    // ── Connection state ───────────────────────────────────────────────────
     pc.onconnectionstatechange = () => {
       const state = pc.connectionState;
-      console.log(`[WebRTC] ${remoteSocketId} → ${state}`);
       setRemotePeers((prev) => ({
         ...prev,
         [remoteSocketId]: { ...(prev[remoteSocketId] || {}), connectionState: state },
       }));
-      if (state === 'failed') {
-        pc.restartIce();
-      }
+      if (state === 'failed') pc.restartIce();
     };
 
-    // ── Remote track received ──────────────────────────────────────────────
-    // Always update the stream reference so RemoteAudio picks up the latest.
     pc.ontrack = ({ streams }) => {
-      const incomingStream = streams[0];
-      if (!incomingStream) return;
-      console.log(`[WebRTC] got track from ${remoteSocketId}`, incomingStream.getTracks().map(t => t.kind));
+      const s = streams[0];
+      if (!s) return;
       setRemotePeers((prev) => ({
         ...prev,
         [remoteSocketId]: {
           ...(prev[remoteSocketId] || {}),
           username,
-          stream:  incomingStream,
+          stream:  s,
           videoOn: prev[remoteSocketId]?.videoOn ?? true,
           micOn:   prev[remoteSocketId]?.micOn   ?? true,
         },
       }));
     };
 
-    // ── Negotiation needed ─────────────────────────────────────────────────
     pc.onnegotiationneeded = async () => {
       if (!initiator) return;
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         socket.emit('offer', { toSocketId: remoteSocketId, offer: pc.localDescription });
-      } catch (e) {
-        console.error('[WebRTC] negotiationneeded error:', e);
-      }
+      } catch (e) { console.error('[WebRTC] negotiationneeded error:', e); }
     };
 
     rtcPeers.current[remoteSocketId] = pc;
@@ -374,10 +255,7 @@ const Room = () => {
       [remoteSocketId]: {
         ...(prev[remoteSocketId] || {}),
         username,
-        stream:          null,
-        videoOn:         true,
-        micOn:           true,
-        connectionState: 'connecting',
+        stream: null, videoOn: true, micOn: true, connectionState: 'connecting',
       },
     }));
 
@@ -404,16 +282,10 @@ const Room = () => {
     const pc = rtcPeers.current[remoteSocketId];
     if (pc) { pc.close(); delete rtcPeers.current[remoteSocketId]; }
     delete iceBuffer.current[remoteSocketId];
-    setRemotePeers((prev) => {
-      const next = { ...prev };
-      delete next[remoteSocketId];
-      return next;
-    });
+    setRemotePeers((prev) => { const next = { ...prev }; delete next[remoteSocketId]; return next; });
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Fetch room data
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Fetch room ────────────────────────────────────────────────────────────
   useEffect(() => {
     const fetchRoom = async () => {
       try {
@@ -427,9 +299,22 @@ const Room = () => {
         if (!data) { toast.error('Room not found'); navigate('/dashboard'); return; }
 
         setRoom(data);
+
+        // FIX 2: store host userId for badge comparison across all tiles
+        setHostUserId(data.host?._id?.toString());
+
         if (data.problems?.length > 0) {
           setCurrentProblem(data.problems[data.activeProblemIndex ?? 0]?.problem);
         }
+
+        // FIX 1: restore accepted problems from DB for this user on reload
+        const accepted = new Set();
+        data.problems?.forEach((p) => {
+          if (p.acceptedBy?.some((uid) => uid.toString() === currentUserId?.toString())) {
+            accepted.add(p.problem._id.toString());
+          }
+        });
+        setAcceptedProblems(accepted);
 
         try {
           await axios.post(`${SOCKET_URL}/api/rooms/${roomId}/join`, {}, {
@@ -449,18 +334,15 @@ const Room = () => {
       }
     };
     fetchRoom();
-  }, [roomId, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [roomId, navigate, currentUserId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Socket.IO + WebRTC setup
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Socket + WebRTC setup ─────────────────────────────────────────────────
   useEffect(() => {
     const socket = io(SOCKET_URL, { transports: ['websocket'] });
     socketRef.current = socket;
 
     const initMedia = async () => {
       let stream = null;
-
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       } catch (err) {
@@ -471,12 +353,9 @@ const Room = () => {
         } else {
           try {
             stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
-            setIsVideoOn(false);
-            isVideoOnRef.current = false;
+            setIsVideoOn(false); isVideoOnRef.current = false;
             toast('Camera busy — audio only', { icon: '🎤' });
-          } catch {
-            toast.error('Cannot access microphone');
-          }
+          } catch { toast.error('Cannot access microphone'); }
         }
       }
 
@@ -484,58 +363,56 @@ const Room = () => {
 
       stream.getVideoTracks().forEach((t) => { t.enabled = isVideoOnRef.current; });
       stream.getAudioTracks().forEach((t)  => { t.enabled = isMicOnRef.current; });
-
       localStreamRef.current = stream;
       setLocalStream(stream);
 
-      socket.emit('join-room',       roomId);
-      socket.emit('join-room-webrtc', { roomId, username: currentUsername });
+      // FIX 2: send userId along with username so peers can identify the host
+      socket.emit('join-room',        roomId);
+      socket.emit('join-room-webrtc', { roomId, username: currentUsername, userId: currentUserId });
 
       socket.on('existing-peers', ({ peers }) => {
-        console.log('[WebRTC] existing peers:', peers);
-        peers.forEach(({ socketId, username }) => {
+        peers.forEach(({ socketId, username, userId }) => {
           createPeerConnection(socketId, username, true);
+          // store userId on the peer so we can compare against hostUserId
+          setRemotePeers((prev) => ({
+            ...prev,
+            [socketId]: { ...(prev[socketId] || {}), username, userId },
+          }));
         });
       });
 
-      socket.on('new-peer-joined', ({ socketId, username }) => {
-        console.log('[WebRTC] new peer joined:', socketId, username);
+      socket.on('new-peer-joined', ({ socketId, username, userId }) => {
         createPeerConnection(socketId, username, false);
+        setRemotePeers((prev) => ({
+          ...prev,
+          [socketId]: { ...(prev[socketId] || {}), username, userId },
+        }));
       });
 
       socket.on('offer', async ({ fromSocketId, offer }) => {
-        console.log('[WebRTC] received offer from', fromSocketId);
-        const pc = rtcPeers.current[fromSocketId]
-          || createPeerConnection(fromSocketId, null, false);
-
+        const pc = rtcPeers.current[fromSocketId] || createPeerConnection(fromSocketId, null, false);
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(offer));
           await drainIceBuffer(fromSocketId);
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           socket.emit('answer', { toSocketId: fromSocketId, answer: pc.localDescription });
-        } catch (e) {
-          console.error('[WebRTC] offer handling error:', e);
-        }
+        } catch (e) { console.error('[WebRTC] offer error:', e); }
       });
 
       socket.on('answer', async ({ fromSocketId, answer }) => {
-        console.log('[WebRTC] received answer from', fromSocketId);
         const pc = rtcPeers.current[fromSocketId];
         if (!pc) return;
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(answer));
           await drainIceBuffer(fromSocketId);
-        } catch (e) {
-          if (e.name !== 'InvalidStateError') console.error('[WebRTC] answer error:', e);
-        }
+        } catch (e) { if (e.name !== 'InvalidStateError') console.error('[WebRTC] answer error:', e); }
       });
 
       socket.on('ice-candidate', async ({ fromSocketId, candidate }) => {
         if (!candidate) return;
         const pc = rtcPeers.current[fromSocketId];
         if (!pc) return;
-
         if (pc.remoteDescription?.type) {
           try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch {}
         } else {
@@ -544,24 +421,13 @@ const Room = () => {
         }
       });
 
-      socket.on('peer-left', ({ socketId }) => {
-        console.log('[WebRTC] peer left:', socketId);
-        closePeerConnection(socketId);
-      });
+      socket.on('peer-left', ({ socketId }) => closePeerConnection(socketId));
 
-      // FIX: micOn/videoOn toggle only updates state — does NOT unmount RemoteAudio.
-      // The RemoteAudio component handles muting via its `isMicOn` prop instead.
       socket.on('peer-video-toggle', ({ socketId, enabled }) => {
-        setRemotePeers((prev) => ({
-          ...prev,
-          [socketId]: { ...(prev[socketId] || {}), videoOn: enabled },
-        }));
+        setRemotePeers((prev) => ({ ...prev, [socketId]: { ...(prev[socketId] || {}), videoOn: enabled } }));
       });
       socket.on('peer-mic-toggle', ({ socketId, enabled }) => {
-        setRemotePeers((prev) => ({
-          ...prev,
-          [socketId]: { ...(prev[socketId] || {}), micOn: enabled },
-        }));
+        setRemotePeers((prev) => ({ ...prev, [socketId]: { ...(prev[socketId] || {}), micOn: enabled } }));
       });
     };
 
@@ -589,23 +455,16 @@ const Room = () => {
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
     };
-  }, [roomId, currentUsername, createPeerConnection, closePeerConnection, drainIceBuffer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [roomId, currentUsername, currentUserId, createPeerConnection, closePeerConnection, drainIceBuffer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Toggle video / mic
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Toggle video / mic ────────────────────────────────────────────────────
   const toggleVideo = useCallback(() => {
     const next = !isVideoOnRef.current;
     isVideoOnRef.current = next;
     setIsVideoOn(next);
-
     const track = localStreamRef.current?.getVideoTracks()[0];
-    if (track) {
-      track.enabled = next;
-    } else if (next) {
-      toast.error('No camera available');
-      return;
-    }
+    if (track) { track.enabled = next; }
+    else if (next) { toast.error('No camera available'); return; }
     socketRef.current?.emit('video-toggle', { roomId, enabled: next });
   }, [roomId]);
 
@@ -613,18 +472,14 @@ const Room = () => {
     const next = !isMicOnRef.current;
     isMicOnRef.current = next;
     setIsMicOn(next);
-
     const track = localStreamRef.current?.getAudioTracks()[0];
     if (track) track.enabled = next;
     socketRef.current?.emit('mic-toggle', { roomId, enabled: next });
   }, [roomId]);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Editor
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Editor ────────────────────────────────────────────────────────────────
   const handleEditorDidMount = useCallback((editor, monaco) => {
-    editorRef.current  = editor;
-    monacoRef.current  = monaco;
+    editorRef.current = editor; monacoRef.current = monaco;
     onEditorMount(editor, monaco);
   }, [onEditorMount]);
 
@@ -648,28 +503,24 @@ const Room = () => {
     }
   }, [selectedLanguage]);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Chat
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Chat ──────────────────────────────────────────────────────────────────
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const handleSendChat = () => {
     if (!chatInput.trim()) return;
     const msg = {
-      id:       Date.now() + Math.random(),
-      userId:   currentUserId,
+      id: Date.now() + Math.random(),
+      userId: currentUserId,
       username: currentUsername,
-      text:     chatInput.trim(),
-      time:     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      text: chatInput.trim(),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     socketRef.current?.emit('chat-message', { roomId, message: msg });
     setMessages((p) => [...p, msg]);
     setChatInput('');
   };
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Run / Submit code
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Run / Submit ──────────────────────────────────────────────────────────
   const runCode = async () => {
     if (!editorRef.current) return toast.error('Editor not ready');
     const code = editorRef.current.getValue().trim();
@@ -679,7 +530,7 @@ const Room = () => {
       const token = localStorage.getItem('token');
       const res   = await axios.post(`${SOCKET_URL}/api/code/execute`, {
         code, language: selectedLanguage,
-        input:     currentProblem?.examples?.[0]?.input || '',
+        input: currentProblem?.examples?.[0]?.input || '',
         problemId: currentProblem?._id,
       }, { headers: { Authorization: `Bearer ${token}` } });
       if (res.data.success) {
@@ -705,11 +556,21 @@ const Room = () => {
       const res   = await axios.post(`${SOCKET_URL}/api/code/submit`, {
         code, language: selectedLanguage, problemId: currentProblem?._id,
       }, { headers: { Authorization: `Bearer ${token}` } });
+
       if (res.data.success && res.data.verdict === 'Accepted') {
         toast.success('Accepted! 🎉', { duration: 5000 });
         setExecutionOutput('Accepted ✓\nAll test cases passed');
-        setAcceptedProblems((p) => new Set([...p, currentProblem._id]));
-        socketRef.current?.emit('problem-accepted', { roomId, problemId: currentProblem._id });
+        setAcceptedProblems((p) => new Set([...p, currentProblem._id.toString()]));
+
+        // FIX 1: persist accepted status in DB so it survives reloads
+        try {
+          await axios.patch(`${SOCKET_URL}/api/rooms/${roomId}/accept-problem`,
+            { problemId: currentProblem._id },
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+        } catch (e) { console.error('Failed to persist accepted status:', e); }
+
+        socketRef.current?.emit('problem-accepted', { roomId, problemId: currentProblem._id.toString() });
       } else {
         toast.error(res.data.message || 'Wrong Answer');
         setExecutionOutput(res.data.message || 'Wrong Answer');
@@ -718,9 +579,7 @@ const Room = () => {
     finally   { setIsSubmitting(false); }
   };
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Leave / End meeting
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Leave / End ───────────────────────────────────────────────────────────
   const clearActiveRoom = () => {
     const u = localStorage.getItem('user');
     if (u) { const d = JSON.parse(u); d.activeRoom = null; localStorage.setItem('user', JSON.stringify(d)); }
@@ -730,23 +589,18 @@ const Room = () => {
   const handleLeaveOrEnd = async () => {
     const token = localStorage.getItem('token');
     if (!token) { navigate('/login'); return; }
-
     if (isHost) {
       if (!window.confirm('End meeting for everyone?')) return;
       try {
         await axios.patch(`${SOCKET_URL}/api/rooms/${roomId}/end`, {}, { headers: { Authorization: `Bearer ${token}` } });
         socketRef.current?.emit('end-meeting', { roomId });
-        clearActiveRoom();
-        toast.success('Meeting ended');
-        navigate('/dashboard');
+        clearActiveRoom(); toast.success('Meeting ended'); navigate('/dashboard');
       } catch (e) { toast.error(e.response?.data?.message || 'Failed to end meeting'); }
     } else {
       if (!window.confirm('Leave room?')) return;
       try {
         await axios.patch(`${SOCKET_URL}/api/rooms/${roomId}/leave`, {}, { headers: { Authorization: `Bearer ${token}` } });
-        clearActiveRoom();
-        toast.success('Left room');
-        navigate('/dashboard');
+        clearActiveRoom(); toast.success('Left room'); navigate('/dashboard');
       } catch (e) { toast.error(e.response?.data?.message || 'Failed to leave'); }
     }
   };
@@ -768,9 +622,7 @@ const Room = () => {
     } catch (e) { toast.error(e.response?.data?.message || 'Failed to switch'); }
   };
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Guards
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Guards ────────────────────────────────────────────────────────────────
   if (loading) return (
     <div className="min-h-screen bg-[#0f0f1a] flex items-center justify-center">
       <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
@@ -778,22 +630,17 @@ const Room = () => {
   );
   if (!room) return null;
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Derived values
-  // ─────────────────────────────────────────────────────────────────────────
+  // ── Derived ───────────────────────────────────────────────────────────────
   const remotePeerList = Object.entries(remotePeers);
   const totalPeerCount = remotePeerList.length + 1;
   const firstExample   = currentProblem?.examples?.[0];
   const totalProblems  = room.problems?.length || 0;
   const currentIndex   = room.activeProblemIndex ?? 0;
-  const isAccepted     = acceptedProblems.has(currentProblem?._id);
-  const gridClass      = totalPeerCount === 1 ? 'grid-cols-1' : totalPeerCount <= 4 ? 'grid-cols-2' : 'grid-cols-3';
+  const isAccepted     = acceptedProblems.has(currentProblem?._id?.toString());
+  const gridClass = totalPeerCount === 1 ? 'grid-cols-1' : 'grid-cols-2';
   const statusDot      = { connected: 'bg-emerald-400', connecting: 'bg-yellow-400 animate-pulse', error: 'bg-red-500' }[collabStatus] ?? 'bg-slate-500';
   const statusTxt      = { connected: 'Live', connecting: 'Connecting…', error: 'Error' }[collabStatus] ?? '';
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-[#0f0f1a] flex flex-col">
       <MainHeader />
@@ -804,7 +651,6 @@ const Room = () => {
         <div className="w-full md:w-72 lg:w-80 bg-slate-900 border-r border-slate-800 flex flex-col">
           <div className="flex-1 p-5 overflow-y-auto">
             <h2 className="text-xl font-bold text-cyan-400 mb-5">Current Problem</h2>
-
             {currentProblem ? (
               <div className="space-y-5 text-sm">
                 <div className="flex justify-between items-start">
@@ -888,7 +734,8 @@ const Room = () => {
                 {room.problems.map((p, idx) => {
                   const pid   = p.problem._id;
                   const isCur = idx === currentIndex;
-                  const isAcc = acceptedProblems.has(pid);
+                  // FIX 1: check acceptedBy from DB data for the problem list too
+                  const isAcc = acceptedProblems.has(pid.toString());
                   return (
                     <div key={pid} className={`p-3.5 rounded-lg border text-sm transition-colors
                       ${isCur ? 'bg-cyan-900/30 border-cyan-500' : 'bg-slate-800/50 border-slate-700 hover:bg-slate-800'}`}>
@@ -914,8 +761,6 @@ const Room = () => {
         {/* ── MIDDLE — Editor ──────────────────────────────────────────── */}
         <div className="flex-1 bg-slate-950 flex flex-col overflow-hidden">
           <div className="flex-1 relative bg-[#1e1e2e] border-b border-slate-800">
-
-            {/* Toolbar */}
             <div className="absolute top-3 right-4 z-10 flex items-center gap-3">
               <div className="flex items-center gap-1">
                 <div title={currentUsername}
@@ -950,14 +795,9 @@ const Room = () => {
               onMount={handleEditorDidMount}
               defaultValue=""
               options={{
-                minimap:              { enabled: false },
-                fontSize:             15,
-                lineNumbers:          'on',
-                automaticLayout:      true,
-                wordWrap:             'on',
-                scrollBeyondLastLine: false,
-                smoothScrolling:      true,
-                cursorBlinking:       'smooth',
+                minimap: { enabled: false }, fontSize: 15, lineNumbers: 'on',
+                automaticLayout: true, wordWrap: 'on', scrollBeyondLastLine: false,
+                smoothScrolling: true, cursorBlinking: 'smooth',
               }}
             />
           </div>
@@ -968,15 +808,11 @@ const Room = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs text-slate-400 mb-2">Input</label>
-                <pre className="bg-slate-950 p-4 rounded-xl text-slate-300 text-sm h-32 overflow-auto border border-slate-700 font-mono">
-                  {firstExample?.input || 'No input'}
-                </pre>
+                <pre className="bg-slate-950 p-4 rounded-xl text-slate-300 text-sm h-32 overflow-auto border border-slate-700 font-mono">{firstExample?.input || 'No input'}</pre>
               </div>
               <div>
                 <label className="block text-xs text-slate-400 mb-2">Expected Output</label>
-                <pre className="bg-slate-950 p-4 rounded-xl text-slate-300 text-sm h-32 overflow-auto border border-slate-700 font-mono">
-                  {firstExample?.output || 'No expected output'}
-                </pre>
+                <pre className="bg-slate-950 p-4 rounded-xl text-slate-300 text-sm h-32 overflow-auto border border-slate-700 font-mono">{firstExample?.output || 'No expected output'}</pre>
               </div>
               <div>
                 <label className="block text-xs text-slate-400 mb-2 flex items-center justify-between">
@@ -984,8 +820,8 @@ const Room = () => {
                   {(isRunning || isSubmitting) && <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />}
                 </label>
                 <pre className={`bg-slate-950 p-4 rounded-xl text-sm h-32 overflow-auto border border-slate-700 font-mono whitespace-pre-wrap
-                  ${executionOutput.includes('Accepted')                                                   ? 'text-green-400'  : ''}
-                  ${executionOutput.toLowerCase().includes('wrong') || executionOutput.includes('failed')  ? 'text-red-400'    : ''}
+                  ${executionOutput.includes('Accepted') ? 'text-green-400' : ''}
+                  ${executionOutput.toLowerCase().includes('wrong') || executionOutput.includes('failed') ? 'text-red-400' : ''}
                   ${!executionOutput.includes('Accepted') && !executionOutput.toLowerCase().includes('wrong') && !executionOutput.includes('failed') ? 'text-emerald-300' : ''}`}>
                   {executionOutput || 'Run or Submit to see output'}
                 </pre>
@@ -993,7 +829,7 @@ const Room = () => {
             </div>
           </div>
 
-          {/* Bottom action bar */}
+          {/* Bottom bar */}
           <div className="h-16 bg-slate-900 border-t border-slate-800 flex items-center px-6 shrink-0">
             <div className="flex gap-4">
               <button onClick={runCode} disabled={isRunning || isSubmitting || !currentProblem}
@@ -1033,14 +869,11 @@ const Room = () => {
               </div>
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-[10px] font-semibold text-emerald-400 tracking-wide uppercase">
-                  {totalPeerCount} live
-                </span>
+                <span className="text-[10px] font-semibold text-emerald-400 tracking-wide uppercase">{totalPeerCount} live</span>
               </div>
             </div>
 
-            <div className={`grid ${gridClass} gap-2`} style={{ maxHeight: '220px', overflowY: 'auto' }}>
-              {/* Self tile */}
+          <div className={`grid ${gridClass} gap-2`} style={{ maxHeight: '240px', overflowY: 'auto' }}>              {/* Self tile — isHost uses hostUserId comparison, works for everyone */}
               <VideoTile
                 localStream={localStream}
                 stream={null}
@@ -1048,42 +881,40 @@ const Room = () => {
                 isVideoOn={isVideoOn}
                 isMicOn={isMicOn}
                 isSelf={true}
-                isHost={isHost}
+                isHost={!!isHost}
                 connectionState={null}
                 gradient={hashGradient(currentUsername)}
               />
 
               {/* Remote peer tiles */}
-              {remotePeerList.map(([socketId, peer]) => (
-                <div key={socketId}>
-                  {/*
-                    FIX: RemoteAudio is ALWAYS mounted while the peer exists.
-                    Conditional rendering based on micOn was destroying the audio
-                    element on mute, which dropped the audio connection entirely.
-                    Now we pass isMicOn as a prop and let the component handle
-                    muting internally via the `muted` attribute — no unmounting.
-                  */}
-                  {peer.stream && (
-                    <RemoteAudio stream={peer.stream} isMicOn={peer.micOn ?? true} />
-                  )}
-                  <VideoTile
-                    localStream={null}
-                    stream={peer.stream}
-                    username={peer.username}
-                    isVideoOn={peer.videoOn ?? true}
-                    isMicOn={peer.micOn   ?? true}
-                    isSelf={false}
-                    isHost={false}
-                    connectionState={peer.connectionState}
-                    gradient={hashGradient(peer.username || socketId)}
-                  />
-                </div>
-              ))}
+              {remotePeerList.map(([socketId, peer]) => {
+                // FIX 2: compare each remote peer's userId against the room's hostUserId
+                const peerIsHost = hostUserId && peer.userId &&
+                  peer.userId.toString() === hostUserId.toString();
+                return (
+                  <div key={socketId}>
+                    {peer.stream && (
+                      <RemoteAudio stream={peer.stream} isMicOn={peer.micOn ?? true} />
+                    )}
+                    <VideoTile
+                      localStream={null}
+                      stream={peer.stream}
+                      username={peer.username}
+                      isVideoOn={peer.videoOn ?? true}
+                      isMicOn={peer.micOn   ?? true}
+                      isSelf={false}
+                      isHost={!!peerIsHost}
+                      connectionState={peer.connectionState}
+                      gradient={hashGradient(peer.username || socketId)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* Chat */}
-          <div className="flex-1 flex flex-col min-h-0 p-5">
+          <div className="flex-1 flex flex-col min-h-0 max-h-[calc(100vh-360px)] p-5 overflow-hidden">
             <h3 className="text-lg font-semibold text-white mb-3">💬 Chat</h3>
             <div className="flex-1 bg-slate-950 rounded-2xl p-4 overflow-y-auto space-y-3 text-sm min-h-0">
               {messages.map((msg) => {

@@ -34,10 +34,13 @@ const roomSchema = new mongoose.Schema({
       enum: ['pending', 'active', 'completed'],
       default: 'pending'
     },
-    order: {
-      type: Number,
-      default: 0
-    }
+    order: { type: Number, default: 0 },
+
+    // ← ADD THIS: tracks which users accepted this problem (persists on reload)
+    acceptedBy: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    }]
   }],
 
   // Currently active problem index (easier to manage current one)

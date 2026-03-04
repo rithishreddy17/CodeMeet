@@ -316,3 +316,38 @@ export const switchActiveProblem = async (req, res) => {
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };
+
+// FIX: persist accepted status per-user per-problem in the DB
+export const markProblemAccepted = async (req, res) => {
+  try {
+    const { problemId } = req.body;
+    const room = await Room.findOne({ roomId: req.params.roomId });
+
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    const entry = room.problems.find(
+      (p) => p.problem.toString() === problemId
+    );
+
+    if (!entry) {
+      return res.status(404).json({ success: false, message: 'Problem not in room' });
+    }
+
+    // Idempotent — only add if not already there
+    const alreadyAccepted = entry.acceptedBy.some(
+      (uid) => uid.toString() === req.user._id.toString()
+    );
+
+    if (!alreadyAccepted) {
+      entry.acceptedBy.push(req.user._id);
+      await room.save();
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('markProblemAccepted error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};

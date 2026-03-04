@@ -41,10 +41,11 @@ io.on('connection', (socket) => {
   socket.on('join-room', (roomId) => socket.join(roomId));
 
   // WebRTC join - send existing peers BEFORE adding self so no self-connection
-  socket.on('join-room-webrtc', ({ roomId, username }) => {
+  socket.on('join-room-webrtc', ({ roomId, username, userId }) => {
     socket.join(roomId);
     socket.data.roomId   = roomId;
     socket.data.username = username;
+    socket.data.userId   = userId;          
 
     const room = getRoom(roomId);
 
@@ -53,14 +54,15 @@ io.on('connection', (socket) => {
       peers: [...room.entries()].map(([sid, info]) => ({
         socketId: sid,
         username: info.username,
+        userId:   info.userId,
       })),
     });
 
     // Add self after sending existing peers
-    room.set(socket.id, { username });
+    room.set(socket.id, { username, userId});
 
     // Notify others
-    socket.to(roomId).emit('new-peer-joined', { socketId: socket.id, username });
+    socket.to(roomId).emit('new-peer-joined', { socketId: socket.id, username, userId });
     console.log(`[WebRTC] ${username} joined ${roomId} (${room.size} total)`);
   });
 
