@@ -14,6 +14,7 @@ import CreateRoom from './pages/CreateRoom.jsx';
 import Room from './pages/Room.jsx';
 import JoinRoom from './pages/JoinRoom.jsx';
 import RoomEnded from './pages/RoomEnded.jsx';
+import DemoPage from './pages/DemoPage.jsx';
 
 
 function App() {
@@ -48,6 +49,7 @@ function App() {
           <Route path="/room/:roomId" element={<Room />} />
           <Route path="/join-room" element={<JoinRoom />} />
           <Route path="/room-ended" element={<RoomEnded />} />
+          <Route path="/demo" element={<DemoPage />} />
           {/* More routes will come later */}
           <Route path="*" element={<div className="min-h-screen flex items-center justify-center">404 - Not Found</div>} />
         </Routes>

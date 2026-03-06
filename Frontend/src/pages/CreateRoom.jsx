@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { Loader2, Plus, Copy, Check } from 'lucide-react';
-import MainHeader from '../components/layout/MainHeader';
+import { Loader2, Plus, Copy, Check, Sparkles, ListChecks, ArrowRight, Search, Shapes } from 'lucide-react';
+import AuthHeader from '../components/layout/AuthHeader';
 
 const CreateRoom = () => {
   const [problems, setProblems] = useState([]);
@@ -13,6 +13,7 @@ const CreateRoom = () => {
   const [creating, setCreating] = useState(false);
   const [createdRoom, setCreatedRoom] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [problemQuery, setProblemQuery] = useState('');
 
   const navigate = useNavigate();
 
@@ -111,52 +112,86 @@ const CreateRoom = () => {
     navigate(`/room/${createdRoom.roomId}`);
   };
 
+  const selectedProblems = problems.filter((problem) => selectedProblemIds.includes(problem._id));
+
+  const visibleProblems = problems.filter((problem) => {
+    if (!problemQuery.trim()) return true;
+    const q = problemQuery.toLowerCase().trim();
+    return (
+      problem.title?.toLowerCase().includes(q) ||
+      problem.difficulty?.toLowerCase().includes(q) ||
+      problem.tags?.some((tag) => tag.toLowerCase().includes(q))
+    );
+  });
+
+  const selectedEasy = selectedProblems.filter((problem) => problem.difficulty === 'Easy').length;
+  const selectedMedium = selectedProblems.filter((problem) => problem.difficulty === 'Medium').length;
+  const selectedHard = selectedProblems.filter((problem) => problem.difficulty === 'Hard').length;
+
   return (
     <div className="min-h-screen bg-gray-900 text-white">
-      <MainHeader />
+      <AuthHeader />
 
-      <div className="pt-10 px-5 md:px-10 lg:px-16 pb-12 max-w-4xl mx-auto">
-        <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">
-          Create New Room
-        </h1>
-        <p className="text-gray-400 mb-10">
-          Select one or more problems and start a collaborative coding session
-        </p>
+      <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8">
+        <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 md:p-8 shadow-xl">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div>
+              <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-purple-300 bg-purple-500/10 border border-purple-500/20 px-3 py-1 rounded-full mb-4">
+                <Sparkles size={14} />
+                Host Setup
+              </p>
+              <h1 className="text-3xl md:text-4xl font-bold text-white">Create New Room</h1>
+              <p className="text-gray-400 mt-2">
+                Select one or more problems, name your session, and launch your collaborative room.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-sm w-full md:w-auto">
+              <div className="bg-gray-900/70 border border-gray-700 rounded-xl px-4 py-3 text-center min-w-32">
+                <p className="text-gray-400">My Problems</p>
+                <p className="text-xl font-bold text-white mt-1">{problems.length}</p>
+              </div>
+              <div className="bg-gray-900/70 border border-gray-700 rounded-xl px-4 py-3 text-center min-w-32">
+                <p className="text-gray-400">Selected</p>
+                <p className="text-xl font-bold text-purple-300 mt-1">{selectedProblemIds.length}</p>
+              </div>
+            </div>
+          </div>
+        </div>
 
         {createdRoom ? (
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 md:p-10 text-center">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-6">
-              Room Created Successfully!
-            </h2>
-
-            <div className="space-y-6">
+          <div className="bg-gray-800/60 border border-purple-500/30 rounded-2xl p-8 md:p-10 shadow-2xl">
+            <div className="flex flex-col lg:flex-row gap-8 lg:items-center lg:justify-between">
               <div>
-                <p className="text-gray-400 mb-2">Room Code:</p>
-                <p className="text-3xl md:text-4xl font-mono font-bold text-white tracking-wider">
-                  {createdRoom.roomId}
+                <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-green-300 bg-green-500/10 border border-green-500/20 px-3 py-1 rounded-full mb-4">
+                  <Check size={14} />
+                  Room Created
                 </p>
+                <h2 className="text-2xl md:text-3xl font-bold text-white">Your session is ready</h2>
+                <p className="text-gray-400 mt-2">Share the code or link with your participants to start collaborating.</p>
+
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="bg-gray-900/70 border border-gray-700 rounded-xl p-4">
+                    <p className="text-gray-400 text-sm">Room Code</p>
+                    <p className="text-3xl font-mono font-bold text-white tracking-widest mt-1">{createdRoom.roomId}</p>
+                  </div>
+                  <div className="bg-gray-900/70 border border-gray-700 rounded-xl p-4">
+                    <p className="text-gray-400 text-sm">Session Name</p>
+                    <p className="text-lg font-semibold text-white mt-2 line-clamp-2">{createdRoom.name || 'Untitled Session'}</p>
+                  </div>
+                </div>
               </div>
 
-              {createdRoom.name && (
-                <p className="text-lg text-gray-300">
-                  <span className="font-semibold">Name:</span>{' '}
-                  {createdRoom.name}
-                </p>
-              )}
-
-              <div>
-                <p className="text-gray-400">
-                  Share this link with others to join:
-                </p>
-
-                <div className="bg-gray-900 p-4 rounded-lg break-all text-gray-300 font-mono text-sm md:text-base">
+              <div className="w-full lg:max-w-md space-y-4">
+                <p className="text-sm text-gray-400">Invite Link</p>
+                <div className="bg-gray-900 p-4 rounded-xl break-all text-gray-300 font-mono text-sm border border-gray-700">
                   {`${window.location.origin}/room/${createdRoom.roomId}`}
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     onClick={copyRoomLink}
-                    className="flex items-center justify-center gap-2 px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-all min-w-[160px]"
+                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl transition-all"
                   >
                     {copied ? <Check size={18} /> : <Copy size={18} />}
                     {copied ? 'Copied!' : 'Copy Link'}
@@ -164,16 +199,18 @@ const CreateRoom = () => {
 
                   <button
                     onClick={goToRoom}
-                    className="px-8 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-all shadow-lg shadow-purple-900/30"
+                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-linear-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl transition-all shadow-lg shadow-purple-900/30"
                   >
                     Go to Room
+                    <ArrowRight size={16} />
                   </button>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-7 md:p-10">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <div className="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-2xl p-7 md:p-8 shadow-lg">
             {loadingProblems ? (
               <div className="flex flex-col items-center justify-center py-12">
                 <Loader2 className="w-10 h-10 text-gray-400 animate-spin mb-4" />
@@ -186,7 +223,7 @@ const CreateRoom = () => {
                 </p>
                 <Link
                   to="/problem-admin"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-linear-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium rounded-xl transition-all"
                 >
                   <Plus size={18} />
                   Create a Problem First
@@ -194,8 +231,6 @@ const CreateRoom = () => {
               </div>
             ) : (
               <form onSubmit={handleCreateRoom} className="space-y-8">
-                {/* 🔥 Dynamic Selector */}
-
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-3">
                     Room Name (optional)
@@ -205,13 +240,15 @@ const CreateRoom = () => {
                     value={roomName}
                     onChange={(e) => setRoomName(e.target.value)}
                     placeholder="e.g. Two Sum + Binary Search Interview"
-                    className="w-full px-4 py-3.5 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-3.5 bg-gray-900/70 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/40"
                   />
                 </div>
-                <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6">
+
+                <div className="bg-gray-900/60 border border-gray-700 rounded-2xl p-6">
                   <div className="flex items-center justify-between mb-6">
                     <div>
-                      <h3 className="text-lg font-semibold text-white">
+                      <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                        <ListChecks size={18} className="text-purple-300" />
                         Select Questions
                       </h3>
                       <p className="text-sm text-gray-400">
@@ -229,8 +266,19 @@ const CreateRoom = () => {
                     </button>
                   </div>
 
-                  <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
-                    {problems.map((p) => {
+                  <div className="relative mb-5">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={17} />
+                    <input
+                      type="text"
+                      value={problemQuery}
+                      onChange={(e) => setProblemQuery(e.target.value)}
+                      placeholder="Search by title, tag, or difficulty..."
+                      className="w-full pl-10 pr-4 py-3 bg-gray-800/80 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/40"
+                    />
+                  </div>
+
+                  <div className="space-y-4 max-h-105 overflow-y-auto pr-1">
+                    {visibleProblems.map((p) => {
                       const selected = selectedProblemIds.includes(p._id);
 
                       return (
@@ -239,7 +287,7 @@ const CreateRoom = () => {
                           onClick={() => toggleProblemSelection(p._id)}
                           className={`group flex items-start gap-4 p-5 rounded-xl border cursor-pointer transition-all ${
                             selected
-                              ? 'bg-purple-900/20 border-purple-500'
+                              ? 'bg-purple-900/20 border-purple-500 shadow-lg shadow-purple-900/20'
                               : 'bg-gray-800 border-gray-700 hover:border-gray-500'
                           }`}
                         >
@@ -270,12 +318,18 @@ const CreateRoom = () => {
                               </span>
                             </div>
 
+                            {p.description && (
+                              <p className="text-sm text-gray-400 mt-2 line-clamp-2">
+                                {p.description}
+                              </p>
+                            )}
+
                             {p.tags?.length > 0 && (
                               <div className="flex flex-wrap gap-2 mt-3">
                                 {p.tags.slice(0, 4).map((tag) => (
                                   <span
                                     key={tag}
-                                    className="text-xs bg-gray-700 text-gray-300 px-2.5 py-1 rounded-md"
+                                    className="text-xs bg-gray-700/80 text-gray-300 px-2.5 py-1 rounded-md"
                                   >
                                     {tag}
                                   </span>
@@ -286,24 +340,15 @@ const CreateRoom = () => {
                         </div>
                       );
                     })}
+
+                    {visibleProblems.length === 0 && (
+                      <div className="text-center py-8 text-gray-400 bg-gray-800/50 border border-gray-700 rounded-xl">
+                        No problems match your search
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Room name */}
-                {/* <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-3">
-                    Room Name (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={roomName}
-                    onChange={(e) => setRoomName(e.target.value)}
-                    placeholder="e.g. Two Sum + Binary Search Interview"
-                    className="w-full px-4 py-3.5 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
-                  />
-                </div> */}
-
-                {/* Buttons */}
                 <div className="flex gap-4">
                   <button
                     type="button"
@@ -316,7 +361,7 @@ const CreateRoom = () => {
                   <button
                     type="submit"
                     disabled={creating || selectedProblemIds.length === 0}
-                    className="flex-1 py-4 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-medium rounded-xl transition shadow-lg shadow-purple-900/30 disabled:shadow-none flex items-center justify-center gap-2"
+                    className="flex-1 py-4 bg-linear-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-gray-700 disabled:to-gray-700 disabled:cursor-not-allowed text-white font-medium rounded-xl transition shadow-lg shadow-purple-900/30 disabled:shadow-none flex items-center justify-center gap-2"
                   >
                     {creating ? (
                       <>
@@ -330,6 +375,67 @@ const CreateRoom = () => {
                 </div>
               </form>
             )}
+
+            </div>
+
+            <div className="lg:col-span-2 bg-gray-800/50 border border-gray-700 rounded-2xl p-6 shadow-lg h-fit">
+              <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                <Shapes size={18} className="text-purple-300" />
+                Session Blueprint
+              </h3>
+
+              <div className="grid grid-cols-3 gap-2 mb-5">
+                <div className="bg-green-900/20 border border-green-700/40 rounded-lg p-2 text-center">
+                  <p className="text-xs text-green-300">Easy</p>
+                  <p className="text-lg font-bold text-white">{selectedEasy}</p>
+                </div>
+                <div className="bg-yellow-900/20 border border-yellow-700/40 rounded-lg p-2 text-center">
+                  <p className="text-xs text-yellow-300">Medium</p>
+                  <p className="text-lg font-bold text-white">{selectedMedium}</p>
+                </div>
+                <div className="bg-red-900/20 border border-red-700/40 rounded-lg p-2 text-center">
+                  <p className="text-xs text-red-300">Hard</p>
+                  <p className="text-lg font-bold text-white">{selectedHard}</p>
+                </div>
+              </div>
+
+              <div className="mb-5">
+                <p className="text-sm text-gray-300 mb-2">Selected Problems</p>
+                <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+                  {selectedProblems.length > 0 ? (
+                    selectedProblems.map((problem) => (
+                      <div key={problem._id} className="bg-gray-900/70 border border-gray-700 rounded-lg p-3">
+                        <p className="text-sm text-white font-medium line-clamp-1">{problem.title}</p>
+                        <p className="text-xs text-gray-400 mt-1">{problem.difficulty}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="bg-gray-900/70 border border-gray-700 rounded-lg p-3 text-sm text-gray-400">
+                      No questions selected yet.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <ul className="space-y-3 text-sm text-gray-300">
+                <li className="flex gap-2">
+                  <span className="text-purple-300">01</span>
+                  <span>Pick at least one problem for the room.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-purple-300">02</span>
+                  <span>Use a clear room name to organize sessions later.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-purple-300">03</span>
+                  <span>Share room code or invite link with participants.</span>
+                </li>
+              </ul>
+
+              <div className="mt-6 rounded-xl p-4 bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-100">
+                Tip: Add 2-3 problems with mixed difficulties for smoother interview flow.
+              </div>
+            </div>
           </div>
         )}
       </div>

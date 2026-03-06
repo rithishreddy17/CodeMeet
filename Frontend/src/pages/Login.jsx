@@ -2,26 +2,25 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
 import { useUserDispatch } from '../redux/hooks';
 
 const Login = () => {
-  const [form, setForm] = useState({ email: '', password: '' });
-  const navigate = useNavigate();
-  const { setUser } = useUserDispatch();
+  const [form, setForm]         = useState({ email: '', password: '' });
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading]   = useState(false);
+  const navigate                = useNavigate();
+  const { setUser }             = useUserDispatch();
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      navigate('/dashboard');
-    }
+    if (localStorage.getItem('token')) navigate('/dashboard');
   }, [navigate]);
+
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
       const res = await axios.post('http://localhost:5000/api/auth/login', form);
       localStorage.setItem('token', res.data.token);
@@ -31,67 +30,98 @@ const Login = () => {
       navigate('/dashboard');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Login failed');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-900 px-4 py-8 md:py-12 text-white">
-      <div className="w-full max-w-sm bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 overflow-hidden">
+    <div style={{
+      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: '16px', background: '#080810', fontFamily: "'DM Sans', sans-serif",
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .field { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; box-sizing: border-box; transition: border-color 0.15s, box-shadow 0.15s; }
+        .field::placeholder { color: #334155; }
+        .field:focus { border-color: rgba(6,182,212,0.4); box-shadow: 0 0 0 3px rgba(6,182,212,0.06); }
+        .btn { width: 100%; padding: 13px; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 14px; color: #fff; border: none; cursor: pointer; background: linear-gradient(135deg, #0891b2, #4f46e5); transition: opacity 0.15s, transform 0.15s; }
+        .btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .back { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #475569; text-decoration: none; font-family: 'DM Mono', monospace; transition: color 0.15s; }
+        .back:hover { color: #94a3b8; }
+        .signup-link { color: #67e8f9; font-weight: 600; text-decoration: none; transition: color 0.15s; }
+        .signup-link:hover { color: #06b6d4; }
+      `}</style>
 
-        {/* Top bar with Back link */}
-        <div className="bg-blue-700 px-6 py-4">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-white text-sm font-medium hover:text-cyan-100 transition-colors"
-          >
-            <ArrowLeft size={16} />
-            Back
-          </Link>
+      <div style={{ width: '100%', maxWidth: '380px' }}>
+
+        <div style={{ marginBottom: '20px' }}>
+          <Link to="/" className="back"><ArrowLeft size={13} /> back</Link>
         </div>
 
-        {/* Form content */}
-        <div className="px-7 pt-8 pb-10">
-          <h2 className="text-3xl font-bold text-center text-white mb-4">Login</h2>
+        <div style={{
+          background: 'rgba(255,255,255,0.02)',
+          border: '1px solid rgba(255,255,255,0.07)',
+          borderRadius: '18px',
+          overflow: 'hidden',
+          boxShadow: '0 20px 50px rgba(0,0,0,0.4)',
+        }}>
+          <div style={{ height: '2px', background: 'linear-gradient(90deg, #06b6d4, #818cf8)' }} />
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium mb-2 text-slate-300">Email</label>
-              <input
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                className="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all"
-                required
-              />
+          <div style={{ padding: '32px 28px 32px' }}>
+
+            {/* Header */}
+            <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                <Lock size={18} style={{ color: '#06b6d4' }} />
+              </div>
+              <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '22px', background: 'linear-gradient(135deg, #06b6d4, #818cf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', marginBottom: '4px' }}>
+                CodeTogether
+              </div>
+              <p style={{ color: '#475569', fontSize: '12px', fontFamily: "'DM Mono', monospace", margin: 0 }}>sign in to your account</p>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-2 text-slate-300">Password</label>
-              <input
-                type="password"
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                className="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all"
-                required
-              />
-            </div>
+            {/* Form */}
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
-            <button
-              type="submit"
-              className="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium text-white transition-all shadow-md shadow-blue-500/20 mt-2"
-            >
-              Sign In
-            </button>
-          </form>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontFamily: "'DM Mono', monospace", color: '#334155', letterSpacing: '0.05em', marginBottom: '6px' }}>EMAIL</label>
+                <input type="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com" required className="field" />
+              </div>
 
-          <p className="text-center mt-6 text-sm text-slate-300">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-slate-300 hover:text-white font-medium">
-              Sign up
-            </Link>
-          </p>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '11px', fontFamily: "'DM Mono', monospace", color: '#334155', letterSpacing: '0.05em' }}>PASSWORD</label>
+                  <Link to="/forgot-password" style={{ fontSize: '11px', color: '#334155', fontFamily: "'DM Mono', monospace", textDecoration: 'none', transition: 'color 0.15s' }} onMouseEnter={e => e.currentTarget.style.color='#64748b'} onMouseLeave={e => e.currentTarget.style.color='#334155'}>forgot?</Link>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input type={showPass ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} placeholder="••••••••" required className="field" style={{ paddingRight: '42px' }} />
+                  <button type="button" onClick={() => setShowPass(!showPass)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#334155', padding: 0, transition: 'color 0.15s' }} onMouseEnter={e => e.currentTarget.style.color='#64748b'} onMouseLeave={e => e.currentTarget.style.color='#334155'}>
+                    {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" disabled={loading} className="btn" style={{ marginTop: '4px' }}>
+                {loading
+                  ? <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                      <span style={{ width: '13px', height: '13px', border: '2px solid rgba(255,255,255,0.25)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite' }} />
+                      Signing in…
+                    </span>
+                  : 'Sign In'
+                }
+              </button>
+            </form>
+
+            <div style={{ height: '1px', background: 'rgba(255,255,255,0.05)', margin: '22px 0' }} />
+
+            <p style={{ textAlign: 'center', fontSize: '13px', color: '#334155', margin: 0 }}>
+              Don't have an account?{' '}
+              <Link to="/register" className="signup-link">Sign up free</Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

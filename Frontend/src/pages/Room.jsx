@@ -8,7 +8,7 @@ import {
   Loader2, Users, Video, Mic, MicOff, VideoOff,
   X, LogOut, ArrowLeft, ArrowRight, Send, CheckCircle, Signal,
 } from 'lucide-react';
-import MainHeader from '../components/layout/Header';
+import MainHeader from '../components/layout/MainHeader';
 import ReactMarkdown from 'react-markdown';
 import Editor from '@monaco-editor/react';
 
@@ -701,7 +701,12 @@ useEffect(() => {
 
   return (
     <div className="min-h-screen bg-[#0f0f1a] flex flex-col">
-      <MainHeader />
+      {/* <MainHeader /> */}
+      <header className="sticky top-0 z-50 bg-[#0f0f1a]/95 border-b border-slate-800/80 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3"></div>
+      </div>
+      </header>
 
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
 
