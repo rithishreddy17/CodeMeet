@@ -38,6 +38,11 @@ const userSchema = new mongoose.Schema({
     default: function() {
       return `https://ui-avatars.com/api/?name=${this.name}&background=random`;
     }
+  },
+  role: {
+    type: String,
+    enum: ['user', 'admin'],
+    default: 'user'
   }
 }, {
   timestamps: true

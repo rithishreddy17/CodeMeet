@@ -3,3 +3,55 @@
 body {
   font-family: 'Inter', sans-serif;
 }
+
+/* Prevent layout shifts and ensure stable UI */
+* {
+  box-sizing: border-box;
+}
+
+/* Smooth transitions for content loading */
+.fade-in {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Stable container heights */
+.min-content-height {
+  min-height: calc(100vh - 100px);
+}
+
+/* Skeleton pulse animation */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Prevent cumulative layout shift */
+img, video, iframe {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Stable grid layouts */
+[class*="grid"] {
+  will-change: auto;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}

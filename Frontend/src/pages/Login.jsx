@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
 import { useUserDispatch } from '../redux/hooks';
+import { API_URL } from '../config/api';
 
 const Login = () => {
   const [form, setForm]         = useState({ email: '', password: '' });
@@ -22,7 +23,7 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/login', form);
+      const res = await axios.post(`${API_URL}/api/auth/login`, form);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
       setUser(res.data.user);

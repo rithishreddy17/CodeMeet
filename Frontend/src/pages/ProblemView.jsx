@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Loader2, BookOpen, Tags, Gauge } from 'lucide-react';
 import AuthHeader from '../components/layout/AuthHeader';
+import { API_URL } from '../config/api';
 
 const ProblemView = () => {
   const { id } = useParams();
@@ -14,10 +15,10 @@ const ProblemView = () => {
     const fetchProblem = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await axios.get(`http://localhost:5000/api/problems/${id}`, {
+        const res = await axios.get(`${API_URL}/api/problems/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        setProblem(res.data.data);
+        setProblem(res.data);
       } catch (err) {
         toast.error('Failed to load problem');
       } finally {
@@ -30,8 +31,26 @@ const ProblemView = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center text-white">
-        <div className="w-12 h-12 border-4 border-t-transparent border-purple-500 rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-gray-900">
+        <AuthHeader />
+        <div className="max-w-6xl mx-auto p-6 md:p-8 space-y-6">
+          {/* Skeleton back button */}
+          <div className="h-6 bg-gray-800 rounded w-40 animate-pulse"></div>
+          {/* Skeleton header */}
+          <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-7 md:p-9 animate-pulse">
+            <div className="h-8 bg-gray-700 rounded w-2/3 mb-4"></div>
+            <div className="h-4 bg-gray-700 rounded w-1/3"></div>
+          </div>
+          {/* Skeleton content */}
+          <div className="space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="bg-gray-800/50 border border-gray-700 rounded-xl p-6 animate-pulse">
+                <div className="h-6 bg-gray-700 rounded w-1/4 mb-3"></div>
+                <div className="h-20 bg-gray-700 rounded"></div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -51,7 +70,7 @@ const ProblemView = () => {
     <div className="min-h-screen bg-gray-900 text-white">
       <AuthHeader />
 
-      <div className="max-w-6xl mx-auto p-6 md:p-8 space-y-6">
+      <div className="max-w-6xl mx-auto p-6 md:p-8 space-y-6 min-content-height fade-in">
         <Link
           to="/problem-admin"
           className="inline-flex items-center gap-2 text-gray-300 hover:text-white text-lg"

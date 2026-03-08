@@ -30,10 +30,10 @@ const AuthHeader = () => {
           to="/dashboard" 
           className="flex items-center gap-3 hover:opacity-90 transition-opacity"
         >
-          <div className="w-8 h-8 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-lg flex items-center justify-center">
+          <div className="w-8 h-8 bg-linear-to-br from-cyan-400 to-blue-500 rounded-lg flex items-center justify-center">
             <Code2 className="text-white" size={20} />
           </div>
-          <span className="text-xl md:text-2xl font-bold tracking-tight bg-gradient-to-r from-cyan-400 via-cyan-300 to-blue-400 bg-clip-text text-transparent hidden sm:block">
+          <span className="text-xl md:text-2xl font-bold tracking-tight bg-linear-to-r from-cyan-400 via-cyan-300 to-blue-400 bg-clip-text text-transparent hidden sm:block">
             CodeTogether
           </span>
         </Link>
@@ -49,6 +49,16 @@ const AuthHeader = () => {
             }`}
           >
             Dashboard
+          </Link>
+          <Link
+            to="/practice"
+            className={`font-medium transition-colors text-md ${
+              isActive('/practice')
+                ? 'text-cyan-400'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Practice
           </Link>
           <Link
             to="/problem-admin"
@@ -76,13 +86,22 @@ const AuthHeader = () => {
         <div className="flex items-center gap-4">
           {/* User Avatar & Name (Desktop) */}
           <div className="hidden sm:flex items-center gap-3 pl-4 border-l border-gray-700">
-            <div className="w-9 h-9 bg-gradient-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-md">
+            <div className="w-9 h-9 bg-linear-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-md">
               {username?.slice(0, 1).toUpperCase() || 'U'}
             </div>
-            <span className="text-xl font-medium text-slate-300 hidden lg:block min-w-[100px]">
+            <span className="text-xl font-medium text-slate-300 hidden lg:block min-w-fit">
               {username || 'User'}
             </span>
           </div>
+
+          {/* Edit Profile Button (Desktop) */}
+          <Link
+            to="/edit-profile"
+            className="hidden sm:flex items-center gap-2 px-4 py-2 text-purple-400 hover:text-purple-300 hover:bg-purple-500/10 rounded-lg transition-all font-medium text-md"
+          >
+            <User size={18} />
+            <span className="hidden lg:inline">Edit Profile</span>
+          </Link>
 
           {/* Logout Button */}
           <button
@@ -123,6 +142,17 @@ const AuthHeader = () => {
             Dashboard
           </Link>
           <Link
+            to="/practice"
+            onClick={() => setIsMenuOpen(false)}
+            className={`block px-4 py-2.5 rounded-lg transition-colors font-medium ${
+              isActive('/practice')
+                ? 'bg-cyan-500/20 text-cyan-400'
+                : 'text-slate-300 hover:bg-gray-800'
+            }`}
+          >
+            Practice
+          </Link>
+          <Link
             to="/problem-admin"
             onClick={() => setIsMenuOpen(false)}
             className={`block px-4 py-2.5 rounded-lg transition-colors font-medium ${
@@ -147,11 +177,19 @@ const AuthHeader = () => {
           
           <div className="border-t border-gray-700 pt-3 mt-3">
             <div className="flex items-center gap-3 px-4 py-2 mb-3">
-              <div className="w-9 h-9 bg-gradient-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
+              <div className="w-9 h-9 bg-linear-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
                 {username?.slice(0, 1).toUpperCase() || 'U'}
               </div>
               <span className="font-medium text-slate-300">{username || 'User'}</span>
             </div>
+            <Link
+              to="/edit-profile"
+              onClick={() => setIsMenuOpen(false)}
+              className="w-full flex items-center gap-2 px-4 py-2.5 mb-2 text-purple-400 hover:text-purple-300 hover:bg-purple-500/10 rounded-lg transition-all font-medium"
+            >
+              <User size={18} />
+              Edit Profile
+            </Link>
             <button
               onClick={() => {
                 handleLogout();

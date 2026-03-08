@@ -4,20 +4,20 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useUsername, useUserDispatch, useActiveRoom } from '../redux/hooks';
-import { TrendingUp, Clock, Code, Award, Activity } from 'lucide-react';
+import { TrendingUp, Code, Award, Users, UserPlus } from 'lucide-react';
 import AuthHeader from '../components/layout/AuthHeader';
+import { API_URL } from '../config/api';
 
 const Dashboard = () => {
   const [currentRoom, setCurrentRoom] = useState(null);
   const [recentRooms, setRecentRooms] = useState([]);
   const [userProblems, setUserProblems] = useState([]);
   const [stats, setStats] = useState({
-    totalSessions: 0,
     problemsCreated: 0,
-    totalHours: 0,
-    sessionsThisWeek: 0,
-    avgSessionDuration: 0,
-    completionRate: 0,
+    practiceSolved: 0,
+    totalPracticeProblems: 0,
+    sessionsCreated: 0,
+    rank: null,
   });
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all, recent, created
@@ -40,7 +40,7 @@ const Dashboard = () => {
         // Fetch active room
         if (activeRoom) {
           try {
-            const roomRes = await axios.get(`http://localhost:5000/api/rooms/${activeRoom}`, {
+            const roomRes = await axios.get(`${API_URL}/api/rooms/${activeRoom}`, {
               headers: { Authorization: `Bearer ${token}` },
             });
             setCurrentRoom(roomRes.data.data || roomRes.data);
@@ -51,7 +51,7 @@ const Dashboard = () => {
 
         // Fetch user's problems (for stats and list)
         try {
-          const problemsRes = await axios.get(`http://localhost:5000/api/problems/my`, {
+          const problemsRes = await axios.get(`${API_URL}/api/problems/my`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           const problems = Array.isArray(problemsRes.data) ? problemsRes.data : 
@@ -77,22 +77,24 @@ const Dashboard = () => {
 
   const calculateStats = async (token) => {
     try {
-      // This would ideally come from a dedicated stats endpoint
-      // For now, we'll calculate from available data
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-      
-      // Mock calculation - in production, fetch from backend
-      const newStats = {
-        totalSessions: Math.floor(Math.random() * 50) + 5,
-        problemsCreated: userProblems.length,
-        totalHours: parseFloat((Math.random() * 100 + 10).toFixed(1)),
-        sessionsThisWeek: Math.floor(Math.random() * 8) + 1,
-        avgSessionDuration: Math.floor(Math.random() * 60) + 20,
-        completionRate: Math.floor(Math.random() * 40) + 50,
-      };
-      setStats(newStats);
+      // Fetch actual stats from backend
+      const statsRes = await axios.get(`${API_URL}/api/stats/user`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (statsRes.data.success) {
+        setStats(statsRes.data.stats);
+      }
     } catch (err) {
-      console.error('Error calculating stats:', err);
+      console.error('Error fetching stats:', err);
+      // Fallback to empty stats
+      setStats({
+        problemsCreated: 0,
+        practiceSolved: 0,
+        totalPracticeProblems: 0,
+        sessionsCreated: 0,
+        rank: null,
+      });
     }
   };
 
@@ -110,8 +112,28 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-t-transparent border-purple-500 rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-gray-900">
+        <AuthHeader />
+        <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8">
+          {/* Skeleton for stats */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="bg-gray-800/50 border border-gray-700 rounded-lg p-6 animate-pulse">
+                <div className="h-4 bg-gray-700 rounded w-2/3 mb-3"></div>
+                <div className="h-8 bg-gray-700 rounded w-1/2"></div>
+              </div>
+            ))}
+          </div>
+          {/* Skeleton for content sections */}
+          <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6 animate-pulse">
+            <div className="h-6 bg-gray-700 rounded w-1/4 mb-4"></div>
+            <div className="space-y-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-20 bg-gray-700 rounded"></div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -121,7 +143,7 @@ const Dashboard = () => {
       {/* Header */}
       <AuthHeader />
 
-      <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8">
+      <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8 min-content-height fade-in">
         {/* Greeting & Status */}
         <div className="space-y-2">
           <h1 className="text-4xl font-bold">Welcome back, {username || 'User'}! 👋</h1>
@@ -132,7 +154,7 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <button
             onClick={() => navigate('/create-room')}
-            className="bg-gradient-to-br from-purple-600 to-purple-800 p-6 rounded-2xl text-left hover:shadow-lg hover:shadow-purple-500/30 transition shadow-lg shadow-purple-900/30"
+            className="bg-linear-to-br from-purple-600 to-purple-800 p-6 rounded-2xl text-left hover:shadow-lg hover:shadow-purple-500/30 transition shadow-lg shadow-purple-900/30"
           >
             <div className="text-4xl mb-3">🚀</div>
             <h3 className="text-xl font-semibold">Create Room</h3>
@@ -149,6 +171,15 @@ const Dashboard = () => {
           </button>
 
           <button
+            onClick={() => navigate('/practice')}
+            className="bg-gray-800 p-6 rounded-2xl text-left hover:bg-gray-700 transition shadow-lg hover:shadow-blue-500/20"
+          >
+            <div className="text-4xl mb-3">💻</div>
+            <h3 className="text-xl font-semibold">Practice</h3>
+            <p className="text-sm text-gray-300 mt-1">Solve coding problems</p>
+          </button>
+
+          <button
             onClick={() => navigate('/problem-admin')}
             className="bg-gray-800 p-6 rounded-2xl text-left hover:bg-gray-700 transition shadow-lg hover:shadow-blue-500/20"
           >
@@ -156,90 +187,68 @@ const Dashboard = () => {
             <h3 className="text-xl font-semibold">Manage Questions</h3>
             <p className="text-sm text-gray-300 mt-1">Create & edit problems</p>
           </button>
-
-          <button
-            onClick={() => navigate('/session-history')}
-            className="bg-gray-800 p-6 rounded-2xl text-left hover:bg-gray-700 transition shadow-lg hover:shadow-green-500/20"
-          >
-            <div className="text-4xl mb-3">📊</div>
-            <h3 className="text-xl font-semibold">Statistics</h3>
-            <p className="text-sm text-gray-300 mt-1">View your progress</p>
-          </button>
         </div>
 
-        {/* Enhanced Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div className="bg-gradient-to-br from-blue-900/50 to-blue-800/20 p-6 rounded-2xl shadow-lg border border-blue-700/30 hover:border-blue-500/50 transition">
+        {/* Dynamic Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="bg-linear-to-br from-purple-900/50 to-purple-800/20 p-6 rounded-2xl shadow-lg border border-purple-700/30 hover:border-purple-500/50 transition">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm text-gray-400 font-medium">Total Sessions</h4>
-                <p className="text-4xl font-bold mt-2">{stats.totalSessions}</p>
-                <p className="text-xs text-green-400 mt-2">+{stats.sessionsThisWeek} this week</p>
+                <h4 className="text-sm text-gray-400 font-medium">Practice Problems</h4>
+                <p className="text-4xl font-bold mt-2">{stats.practiceSolved} / {stats.totalPracticeProblems}</p>
+                <p className="text-xs text-purple-300 mt-2">
+                  {stats.totalPracticeProblems > 0 
+                    ? `${Math.round((stats.practiceSolved / stats.totalPracticeProblems) * 100)}% completed`
+                    : 'No problems available'}
+                </p>
               </div>
-              <TrendingUp className="text-blue-400 w-12 h-12 opacity-40" />
+              <Award className="text-purple-400 w-12 h-12 opacity-40" />
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-purple-900/50 to-purple-800/20 p-6 rounded-2xl shadow-lg border border-purple-700/30 hover:border-purple-500/50 transition">
+          <div className="bg-linear-to-br from-blue-900/50 to-blue-800/20 p-6 rounded-2xl shadow-lg border border-blue-700/30 hover:border-blue-500/50 transition">
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-sm text-gray-400 font-medium">Questions Created</h4>
                 <p className="text-4xl font-bold mt-2">{stats.problemsCreated}</p>
-                <p className="text-xs text-purple-300 mt-2">Total problems</p>
+                <p className="text-xs text-blue-300 mt-2">
+                  {stats.problemsCreated > 0 ? 'For collaborative sessions' : 'Create your first problem'}
+                </p>
               </div>
-              <Code className="text-purple-400 w-12 h-12 opacity-40" />
+              <Code className="text-blue-400 w-12 h-12 opacity-40" />
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-green-900/50 to-green-800/20 p-6 rounded-2xl shadow-lg border border-green-700/30 hover:border-green-500/50 transition">
+          <div className="bg-linear-to-br from-cyan-900/50 to-cyan-800/20 p-6 rounded-2xl shadow-lg border border-cyan-700/30 hover:border-cyan-500/50 transition">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm text-gray-400 font-medium">Total Hours</h4>
-                <p className="text-4xl font-bold mt-2">{stats.totalHours}</p>
-                <p className="text-xs text-green-300 mt-2">Avg {stats.avgSessionDuration}m/session</p>
+                <h4 className="text-sm text-gray-400 font-medium">Sessions Created</h4>
+                <p className="text-4xl font-bold mt-2">{stats.sessionsCreated}</p>
+                <p className="text-xs text-cyan-300 mt-2">
+                  {stats.sessionsCreated > 0 ? 'Rooms you hosted' : 'Create your first session'}
+                </p>
               </div>
-              <Clock className="text-green-400 w-12 h-12 opacity-40" />
+              <UserPlus className="text-cyan-400 w-12 h-12 opacity-40" />
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-yellow-900/50 to-yellow-800/20 p-6 rounded-2xl shadow-lg border border-yellow-700/30 hover:border-yellow-500/50 transition">
+          <div className="bg-linear-to-br from-green-900/50 to-green-800/20 p-6 rounded-2xl shadow-lg border border-green-700/30 hover:border-green-500/50 transition">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm text-gray-400 font-medium">Completion Rate</h4>
-                <p className="text-4xl font-bold mt-2">{stats.completionRate}%</p>
-                <div className="w-full bg-gray-700 rounded-full h-2 mt-3">
-                  <div className="bg-yellow-500 h-2 rounded-full" style={{ width: `${stats.completionRate}%` }}></div>
-                </div>
+                <h4 className="text-sm text-gray-400 font-medium">Global Rank</h4>
+                <p className="text-4xl font-bold mt-2">{stats.rank ? `#${stats.rank}` : 'Unranked'}</p>
+                <p className="text-xs text-green-300 mt-2">
+                  {stats.rank ? 'Based on problems solved' : 'Solve problems to get ranked'}
+                </p>
               </div>
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-br from-red-900/50 to-red-800/20 p-6 rounded-2xl shadow-lg border border-red-700/30 hover:border-red-500/50 transition">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm text-gray-400 font-medium">Streak</h4>
-                <p className="text-4xl font-bold mt-2">7</p>
-                <p className="text-xs text-red-300 mt-2">Days active</p>
-              </div>
-              <Activity className="text-red-400 w-12 h-12 opacity-40" />
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-br from-indigo-900/50 to-indigo-800/20 p-6 rounded-2xl shadow-lg border border-indigo-700/30 hover:border-indigo-500/50 transition">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm text-gray-400 font-medium">Level</h4>
-                <p className="text-4xl font-bold mt-2">Pro</p>
-                <p className="text-xs text-indigo-300 mt-2">2500 XP total</p>
-              </div>
-              <Award className="text-indigo-400 w-12 h-12 opacity-40" />
+              <TrendingUp className="text-green-400 w-12 h-12 opacity-40" />
             </div>
           </div>
         </div>
 
         {/* Active Room Alert */}
         {currentRoom && (
-          <div className="bg-gradient-to-r from-blue-600/30 to-cyan-600/30 border border-blue-500/50 rounded-2xl p-6 shadow-lg">
+          <div className="bg-linear-to-r from-blue-600/30 to-cyan-600/30 border border-blue-500/50 rounded-2xl p-6 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-semibold flex items-center gap-2">
@@ -308,7 +317,7 @@ const Dashboard = () => {
         )}
 
         {/* Quick Tips */}
-        <section className="bg-gradient-to-r from-gray-800/50 to-gray-800/30 rounded-2xl p-6 space-y-4 shadow border border-gray-700">
+        <section className="bg-linear-to-r from-gray-800/50 to-gray-800/30 rounded-2xl p-6 space-y-4 shadow border border-gray-700">
           <h3 className="text-xl font-semibold">💡 Quick Tips</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-gray-900/50 p-4 rounded-lg">

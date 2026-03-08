@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { useUserDispatch } from '../redux/hooks';
+import { API_URL } from '../config/api';
 
 const Register = () => {
   const [form, setForm]         = useState({ username: '', name: '', email: '', password: '' });
@@ -39,9 +40,16 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate password length
+    if (form.password.length < 6) {
+      toast.error('Password must be at least 6 characters long');
+      return;
+    }
+    
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/register', form);
+      const res = await axios.post(`${API_URL}/api/auth/register`, form);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
       setUser(res.data.user);

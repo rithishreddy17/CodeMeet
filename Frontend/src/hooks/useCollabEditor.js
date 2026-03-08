@@ -6,8 +6,9 @@
  */
 
 import { useEffect, useRef, useCallback, useState } from 'react';
+import { COLLAB_WS_URL } from '../config/api';
 
-const COLLAB_URL = import.meta.env?.VITE_COLLAB_URL || 'ws://localhost:8080';
+const COLLAB_URL = COLLAB_WS_URL;
 
 // ─── Build a Monaco content-widget for a remote cursor ───────────────────────
 const buildCursorWidget = ({ id, name, color, lineNumber, column, monaco }) => {

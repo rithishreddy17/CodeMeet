@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { Search, Loader2, ArrowRight, Sparkles } from 'lucide-react';
 import AuthHeader from '../components/layout/AuthHeader';
+import { API_URL } from '../config/api';
 
 const JoinRoom = () => {
   const [roomCode, setRoomCode] = useState('');
@@ -33,7 +34,7 @@ const JoinRoom = () => {
         // attempt to join directly; the server will respond 404 if the room
       // doesn't exist and 403 for other join failures.
       const res = await axios.post(
-        `http://localhost:5000/api/rooms/${code}/join`,
+        `${API_URL}/api/rooms/${code}/join`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -61,7 +62,7 @@ const JoinRoom = () => {
     <div className="min-h-screen bg-gray-900 text-white">
       <AuthHeader />
 
-      <div className="max-w-5xl mx-auto px-6 md:px-8 pt-12 pb-14 space-y-8">
+      <div className="max-w-5xl mx-auto px-6 md:px-8 pt-12 pb-14 space-y-8 min-content-height fade-in">
         <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 md:p-8 shadow-xl">
           <div className="flex items-start justify-between gap-4">
             <div>

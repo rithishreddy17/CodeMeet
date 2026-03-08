@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { Loader2, Plus, Copy, Check, Sparkles, ListChecks, ArrowRight, Search, Shapes } from 'lucide-react';
 import AuthHeader from '../components/layout/AuthHeader';
+import { API_URL } from '../config/api';
 
 const CreateRoom = () => {
   const [problems, setProblems] = useState([]);
@@ -42,7 +43,7 @@ const CreateRoom = () => {
           return;
         }
 
-        const res = await axios.get('http://localhost:5000/api/problems/my', {
+        const res = await axios.get(`${API_URL}/api/problems/my`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -74,7 +75,7 @@ const CreateRoom = () => {
       };
 
       const res = await axios.post(
-        'http://localhost:5000/api/rooms',
+        `${API_URL}/api/rooms`,
         payload,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -132,7 +133,7 @@ const CreateRoom = () => {
     <div className="min-h-screen bg-gray-900 text-white">
       <AuthHeader />
 
-      <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8">
+      <div className="max-w-7xl mx-auto p-6 md:p-8 space-y-8 min-content-height fade-in">
         <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 md:p-8 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
@@ -212,9 +213,13 @@ const CreateRoom = () => {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
             <div className="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-2xl p-7 md:p-8 shadow-lg">
             {loadingProblems ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <Loader2 className="w-10 h-10 text-gray-400 animate-spin mb-4" />
-                <p className="text-gray-400">Loading your problems...</p>
+              <div className="space-y-4 min-h-100">
+                {[1, 2, 3, 4, 5].map(i => (
+                  <div key={i} className="bg-gray-900/50 border border-gray-700 rounded-lg p-4 animate-pulse">
+                    <div className="h-5 bg-gray-700 rounded w-3/4 mb-2"></div>
+                    <div className="h-4 bg-gray-700 rounded w-1/2"></div>
+                  </div>
+                ))}
               </div>
             ) : problems.length === 0 ? (
               <div className="text-center py-12">

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import io from 'socket.io-client';
+import { SOCKET_URL } from '../config/api';
 
 import {
   Loader2, Users, Video, Mic, MicOff, VideoOff,
@@ -14,8 +15,6 @@ import Editor from '@monaco-editor/react';
 
 import { useCollabEditor } from '../hooks/useCollabEditor';
 import { useUserId, useUsername, useUserDispatch } from '../redux/hooks';
-
-const SOCKET_URL = 'http://localhost:5000';
 
 const LANGUAGE_OPTIONS = [
   { value: 'javascript', label: 'JavaScript' },

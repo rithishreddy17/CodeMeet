@@ -3,6 +3,16 @@ import express from 'express';
 import axios from 'axios';
 import authMiddleware from '../middleware/auth.middleware.js';
 import Problem from '../models/Problem.js';
+import { 
+  executePracticeCode, 
+  submitPracticeProblem, 
+  getUserSolvedProblems,
+  getUserSubmissions,
+  getSubmissionById,
+  getProblemStats,
+  getProblemsWithStats,
+  getAdminSubmissionStats
+} from '../controller/practiceController.js';
 
 const router = express.Router();
 
@@ -12,7 +22,7 @@ const encodeBase64 = (str) => Buffer.from(str).toString('base64');
 // Helper function to base64 decode strings
 const decodeBase64 = (str) => str ? Buffer.from(str, 'base64').toString() : '';
 
-const JUDGE0_PUBLIC = 'https://ce.judge0.com';
+const JUDGE0_PUBLIC = process.env.JUDGE0_PUBLIC || 'https://ce.judge0.com';
 
 // Judge0 language IDs (most common)
 const LANGUAGE_IDS = {
@@ -274,5 +284,17 @@ router.post('/submit', authMiddleware, async (req, res) => {
     });
   }
 });
+
+// Practice problem routes
+router.post('/practice/execute', authMiddleware, executePracticeCode);
+router.post('/practice/submit', authMiddleware, submitPracticeProblem);
+router.get('/practice/solved', authMiddleware, getUserSolvedProblems);
+
+// Submission history and stats routes
+router.get('/practice/submissions/:problemId', authMiddleware, getUserSubmissions); // Get user's submissions for a problem
+router.get('/practice/submission/:submissionId', authMiddleware, getSubmissionById); // Get specific submission with code
+router.get('/practice/stats/:problemId', getProblemStats); // Get problem statistics (public)
+router.get('/practice/problems-with-stats', authMiddleware, getProblemsWithStats); // Get all problems with stats
+router.get('/practice/admin/stats', authMiddleware, getAdminSubmissionStats); // Admin stats
 
 export default router;

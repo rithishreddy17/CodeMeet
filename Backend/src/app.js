@@ -12,8 +12,10 @@ import './collabServer.js';
 
 import authRoutes    from './routes/auth.routes.js';
 import problemRoutes from './routes/problem.routes.js';
+import adminProblemRoutes from './routes/adminProblem.routes.js';
 import roomRoutes    from './routes/room.routes.js';
 import codeRouter    from './routes/code.js';
+import statsRoutes   from './routes/statsRoutes.js';
 
 dotenv.config();
 
@@ -22,7 +24,7 @@ const httpServer = createServer(app);
 
 const io = new Server(httpServer, {
   cors: {
-    origin:      ['http://localhost:5173'],
+    origin:      [process.env.CORS_ORIGIN || 'http://localhost:5173'],
     methods:     ['GET', 'POST', 'PATCH', 'DELETE'],
     credentials: true,
   },
@@ -106,10 +108,12 @@ app.use(cors());
 app.use(express.json());
 app.use((req, _, next) => { req.io = io; next(); });
 
-app.use('/api/auth',     authRoutes);
-app.use('/api/problems', problemRoutes);
-app.use('/api/rooms',    roomRoutes);
-app.use('/api/code',     codeRouter);
+app.use('/api/auth',          authRoutes);
+app.use('/api/problems',      problemRoutes);
+app.use('/api/admin-problems', adminProblemRoutes);
+app.use('/api/rooms',         roomRoutes);
+app.use('/api/code',          codeRouter);
+app.use('/api/stats',         statsRoutes);
 
 mongoose
   .connect(process.env.MONGO_URI || 'mongodb://localhost:27017/codemeet')
