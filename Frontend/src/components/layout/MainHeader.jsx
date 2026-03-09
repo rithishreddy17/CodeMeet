@@ -49,12 +49,12 @@ const MainHeader = ({ variant = 'default' }) => {
               Log in
             </Link>
 
-            <Link
+            {/* <Link
               to="/admin-login"
               className="text-slate-400 hover:text-slate-300 text-xs font-medium transition-colors"
             >
               Admin
-            </Link>
+            </Link> */}
 
             <Link
               to="/register"
