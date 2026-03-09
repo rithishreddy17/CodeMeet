@@ -187,12 +187,13 @@ export const useCollabEditor = ({ roomId, username }) => {
 
       // Plain WebSocket — no reconnecting wrapper needed; ShareDB reconnects internally
       const url = `${COLLAB_URL}?room=${encodeURIComponent(roomId)}&name=${encodeURIComponent(username)}`;
+      console.log('[Collab] Connecting to:', url);
       const ws  = new WebSocket(url);
       wsRef.current = ws;
 
-      ws.onopen  = () => setStatus('connected');
-      ws.onclose = () => { if (!cancelled) setStatus('connecting'); };
-      ws.onerror = () => { if (!cancelled) setStatus('error'); };
+      ws.onopen  = () => { console.log('[Collab] WebSocket connected'); setStatus('connected'); };
+      ws.onclose = () => { console.log('[Collab] WebSocket closed'); if (!cancelled) setStatus('connecting'); };
+      ws.onerror = (err) => { console.error('[Collab] WebSocket error:', err); if (!cancelled) setStatus('error'); };
 
       // ── Intercept messages: peel off our custom type:init / type:awareness ──
       // ShareDB messages are JSON objects with an `a` field.

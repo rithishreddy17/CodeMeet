@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { ArrowLeft, User, Mail, AtSign, Camera, Save, Loader2, Lock, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, User, Mail, AtSign, Save, Loader2, Lock, Eye, EyeOff } from 'lucide-react';
 import AuthHeader from '../components/layout/AuthHeader';
 import { useUserDispatch } from '../redux/hooks';
 import { API_URL } from '../config/api';
@@ -22,7 +22,6 @@ const EditProfile = () => {
     name: '',
     username: '',
     email: '',
-    avatar: '',
   });
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -46,7 +45,6 @@ const EditProfile = () => {
             name: userData.name || '',
             username: userData.username || '',
             email: userData.email || '',
-            avatar: userData.avatar || '',
           });
         }
       } catch (error) {
@@ -211,36 +209,13 @@ const EditProfile = () => {
         {/* Profile Card */}
         <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-7 md:p-9 shadow-xl">
           {/* Header */}
-          <div className="flex flex-col lg:flex-row justify-between items-start gap-6 mb-8">
-            <div>
-              <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-purple-300 bg-purple-500/10 border border-purple-500/20 px-3 py-1 rounded-full mb-4">
-                <User size={14} />
-                Edit Profile
-              </p>
-              <h1 className="text-3xl md:text-4xl font-bold text-white">Your Profile</h1>
-              <p className="text-slate-400 mt-2">Update your personal information</p>
-            </div>
-
-            {/* Avatar Preview */}
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-purple-500/30 shadow-lg">
-                {formData.avatar ? (
-                  <img 
-                    src={formData.avatar} 
-                    alt="Profile" 
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.target.src = `https://ui-avatars.com/api/?name=${formData.name}&background=random`;
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-linear-to-br from-purple-500 to-blue-600 flex items-center justify-center text-3xl font-bold text-white">
-                    {formData.name?.slice(0, 1)?.toUpperCase() || 'U'}
-                  </div>
-                )}
-              </div>
-              <span className="text-sm text-slate-400">Profile Picture</span>
-            </div>
+          <div className="mb-8">
+            <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-purple-300 bg-purple-500/10 border border-purple-500/20 px-3 py-1 rounded-full mb-4">
+              <User size={14} />
+              Edit Profile
+            </p>
+            <h1 className="text-3xl md:text-4xl font-bold text-white">Your Profile</h1>
+            <p className="text-slate-400 mt-2">Update your personal information</p>
           </div>
 
           {/* Form */}
@@ -297,23 +272,6 @@ const EditProfile = () => {
                   placeholder="Enter your email"
                   required
                 />
-              </div>
-
-              {/* Avatar URL */}
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-slate-300 mb-2">
-                  <Camera size={16} className="text-yellow-400" />
-                  Avatar URL (Optional)
-                </label>
-                <input
-                  type="text"
-                  name="avatar"
-                  value={formData.avatar}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-gray-900/70 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
-                  placeholder="https://example.com/avatar.jpg"
-                />
-                <p className="text-xs text-gray-500 mt-1">Leave empty for auto-generated avatar</p>
               </div>
             </div>
 

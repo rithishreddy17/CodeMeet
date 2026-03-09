@@ -12,6 +12,7 @@ import {
 import MainHeader from '../components/layout/MainHeader';
 import ReactMarkdown from 'react-markdown';
 import Editor from '@monaco-editor/react';
+import { RemoteVideo, LocalVideo, RemoteAudio, VideoTile, ChatPanel, ProblemPanel } from '../components/room';
 
 import { useCollabEditor } from '../hooks/useCollabEditor';
 import { useUserId, useUsername, useUserDispatch } from '../redux/hooks';
@@ -49,90 +50,6 @@ const AVATAR_GRADIENTS = [
 
 const strHash      = (s = '') => Math.abs(s.split('').reduce((a, c) => (a << 5) - a + c.charCodeAt(0), 0));
 const hashGradient = (s)      => AVATAR_GRADIENTS[strHash(s) % AVATAR_GRADIENTS.length];
-
-// ── RemoteVideo ───────────────────────────────────────────────────────────────
-const RemoteVideo = ({ stream, isVideoOn }) => {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (stream && isVideoOn) {
-      if (el.srcObject !== stream) { el.srcObject = stream; el.play().catch(() => {}); }
-    } else { el.srcObject = null; }
-  }, [stream, isVideoOn]);
-  return <video ref={ref} autoPlay playsInline className="w-full h-full object-cover" style={{ display: stream && isVideoOn ? 'block' : 'none' }} />;
-};
-
-// ── LocalVideo ────────────────────────────────────────────────────────────────
-const LocalVideo = ({ stream, isVideoOn }) => {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (stream && isVideoOn) {
-      if (el.srcObject !== stream) { el.srcObject = stream; el.play().catch(() => {}); }
-    } else { el.srcObject = null; }
-  }, [stream, isVideoOn]);
-  return <video ref={ref} autoPlay playsInline muted className="w-full h-full object-cover" style={{ display: stream && isVideoOn ? 'block' : 'none' }} />;
-};
-
-// ── RemoteAudio ───────────────────────────────────────────────────────────────
-const RemoteAudio = ({ stream, isMicOn }) => {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !stream) return;
-    el.srcObject = stream;
-    const tryPlay = () => el.play().catch(() => {});
-    tryPlay();
-    stream.addEventListener('addtrack', tryPlay);
-    return () => { stream.removeEventListener('addtrack', tryPlay); el.srcObject = null; };
-  }, [stream]);
-  return <audio ref={ref} autoPlay playsInline muted={!isMicOn} style={{ display: 'none' }} />;
-};
-
-// ── VideoTile ─────────────────────────────────────────────────────────────────
-// FIX 2: accepts `isHost` from outside so remote peers can show the HOST badge
-const VideoTile = ({ stream, username, isVideoOn, isMicOn, isSelf, isHost, connectionState, gradient, localStream }) => {
-  const initials = (username || '??').slice(0, 2).toUpperCase();
-  return (
-    <div className="group relative rounded-xl overflow-hidden bg-[#0d0d18] aspect-video ring-1 ring-white/5 hover:ring-cyan-500/30 shadow-[0_4px_24px_rgba(0,0,0,0.5)] transition-all duration-300">
-      {isSelf
-        ? <LocalVideo  stream={localStream} isVideoOn={isVideoOn} />
-        : <RemoteVideo stream={stream}      isVideoOn={isVideoOn} />
-      }
-      {(!isVideoOn || (!localStream && isSelf) || (!stream && !isSelf)) && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#0d0d18] via-[#111827] to-[#0d0d18]">
-          <div className={`absolute w-32 h-32 rounded-full bg-gradient-to-br ${gradient} opacity-10 blur-2xl`} />
-          <div className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br ${gradient} flex items-center justify-center text-xl font-bold text-white shadow-lg ring-2 ring-white/10`}>
-            {initials}
-          </div>
-        </div>
-      )}
-      <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: 'repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px)' }} />
-      <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end px-3 pb-2.5 gap-1.5">
-        <span className="text-white text-xs font-semibold truncate flex-1 drop-shadow">{username || 'User'}</span>
-        {isSelf && <span className="text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 backdrop-blur-sm">YOU</span>}
-        {/* HOST badge now shows for ANY tile where isHost=true, not just self */}
-        {isHost && <span className="text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 backdrop-blur-sm">HOST</span>}
-      </div>
-      <div className={`absolute top-2 right-2 w-6 h-6 rounded-lg flex items-center justify-center backdrop-blur-sm ${isMicOn ? 'bg-white/5 border border-white/10' : 'bg-red-500/20 border border-red-500/30'}`}>
-        {isMicOn ? <Mic size={12} className="text-emerald-400" /> : <MicOff size={12} className="text-red-400" />}
-      </div>
-      {!isSelf && connectionState && connectionState !== 'connected' && (
-        <div className={`absolute top-2 left-2 flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-sm
-          ${connectionState === 'connecting'   ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30' : ''}
-          ${connectionState === 'failed'       ? 'bg-red-500/20    text-red-300    border border-red-500/30'    : ''}
-          ${connectionState === 'disconnected' ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30' : ''}`}>
-          <Signal size={9} />
-          {connectionState === 'connecting'   && 'connecting…'}
-          {connectionState === 'failed'       && 'failed'}
-          {connectionState === 'disconnected' && 'reconnecting…'}
-        </div>
-      )}
-    </div>
-  );
-};
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Room
@@ -188,64 +105,67 @@ const Room = () => {
   const isVideoOnRef    = useRef(true);
   const isMicOnRef      = useRef(true);
   const selectedLangRef = useRef('cpp');
-  const isReloadRef     = useRef(false);
 
-  // ── Detect if this is a page reload ──────────────────────────────────────
+  // ── Clear reload flag on mount (indicates successful reload) ─────────────
   useEffect(() => {
-    // Check if page was reloaded (as opposed to coming from another page)
-    const navType = window.performance.getEntriesByType('navigation')[0]?.type;
-    isReloadRef.current = navType === 'reload';
+    // Clear the flag to indicate page has loaded successfully after reload
+    sessionStorage.removeItem('isReloading');
   }, []);
 
-  // ── Show warning only on reload, not on tab close ────────────────────────
-useEffect(() => {
-  const handleBeforeUnload = (e) => {
-    // Only show warning if this is a reload, not when closing tab
-    if (isReloadRef.current) {
+  // ── Detect reload vs tab close and handle room cleanup ───────────────────
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      // Set flag in sessionStorage - this persists during reload but clears on tab close
+      sessionStorage.setItem('isReloading', 'true');
+      
+      // Show warning when user tries to leave/reload
       e.preventDefault();
       e.returnValue = '';
-    }
-  };
-  window.addEventListener('beforeunload', handleBeforeUnload);
-  return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-}, []);
+    };
 
-// ── Execute end/leave when the tab IS closed (NOT on reload) ──────────────
-useEffect(() => {
-  const handleUnload = () => {
-    // Don't end/leave if page is being reloaded
-    if (isReloadRef.current) return;
+    const handleUnload = () => {
+      // Check if this is a reload (flag exists) or tab close (flag doesn't exist after delay)
+      const isReloading = sessionStorage.getItem('isReloading') === 'true';
+      
+      // Don't end/leave the room if page is being reloaded
+      if (isReloading) return;
 
-    const token = localStorage.getItem('token');
-    if (!token) return;
+      const token = localStorage.getItem('token');
+      if (!token) return;
 
-    if (isHost) {
-      // End meeting for everyone - use fetch with keepalive to ensure request completes
-      fetch(`${SOCKET_URL}/api/rooms/${roomId}/end`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({}),
-        keepalive: true
-      }).catch(() => {});
-    } else {
-      // Leave room - use fetch with keepalive to ensure request completes
-      fetch(`${SOCKET_URL}/api/rooms/${roomId}/leave`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({}),
-        keepalive: true
-      }).catch(() => {});
-    }
-  };
-  window.addEventListener('unload', handleUnload);
-  return () => window.removeEventListener('unload', handleUnload);
-}, [roomId, isHost]);
+      if (isHost) {
+        // End meeting for everyone - use fetch with keepalive to ensure request completes
+        fetch(`${SOCKET_URL}/api/rooms/${roomId}/end`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({}),
+          keepalive: true
+        }).catch(() => {});
+      } else {
+        // Leave room - use fetch with keepalive to ensure request completes
+        fetch(`${SOCKET_URL}/api/rooms/${roomId}/leave`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({}),
+          keepalive: true
+        }).catch(() => {});
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('unload', handleUnload);
+    
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('unload', handleUnload);
+    };
+  }, [roomId, isHost]);
 
   // Global autoplay unlock
   useEffect(() => {
@@ -266,7 +186,15 @@ useEffect(() => {
     iceBuffer.current[remoteSocketId] = [];
 
     const stream = localStreamRef.current;
-    if (stream) stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+    console.log('[WebRTC] Creating peer connection to', username, 'with local stream:', !!stream);
+    if (stream) {
+      stream.getTracks().forEach((track) => {
+        console.log('[WebRTC] Adding track to peer:', track.kind, track.enabled);
+        pc.addTrack(track, stream);
+      });
+    } else {
+      console.warn('[WebRTC] No local stream available when creating peer connection');
+    }
 
     pc.onicecandidate = ({ candidate }) => {
       if (candidate) socket.emit('ice-candidate', { toSocketId: remoteSocketId, candidate });
@@ -274,6 +202,7 @@ useEffect(() => {
 
     pc.onconnectionstatechange = () => {
       const state = pc.connectionState;
+      console.log('[WebRTC] Connection state for', username, ':', state);
       setRemotePeers((prev) => ({
         ...prev,
         [remoteSocketId]: { ...(prev[remoteSocketId] || {}), connectionState: state },
@@ -281,7 +210,8 @@ useEffect(() => {
       if (state === 'failed') pc.restartIce();
     };
 
-    pc.ontrack = ({ streams }) => {
+    pc.ontrack = ({ streams, track }) => {
+      console.log('[WebRTC] Received track from', username, ':', track.kind);
       const s = streams[0];
       if (!s) return;
       setRemotePeers((prev) => ({
@@ -333,6 +263,27 @@ useEffect(() => {
     for (const candidate of buf) {
       try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch {}
     }
+  }, []);
+
+  const addTracksToAllPeers = useCallback((stream) => {
+    console.log('[WebRTC] Adding tracks to all existing peer connections');
+    Object.entries(rtcPeers.current).forEach(([socketId, pc]) => {
+      const senders = pc.getSenders();
+      // Only add tracks if they haven't been added yet
+      if (senders.length === 0) {
+        console.log('[WebRTC] Adding tracks to peer:', socketId);
+        stream.getTracks().forEach((track) => {
+          pc.addTrack(track, stream);
+        });
+        // Trigger renegotiation if this was the initiator
+        if (pc.localDescription) {
+          pc.createOffer()
+            .then(offer => pc.setLocalDescription(offer))
+            .then(() => socketRef.current.emit('offer', { toSocketId: socketId, offer: pc.localDescription }))
+            .catch(e => console.error('[WebRTC] Renegotiation error:', e));
+        }
+      }
+    });
   }, []);
 
   const closePeerConnection = useCallback((remoteSocketId) => {
@@ -395,103 +346,93 @@ useEffect(() => {
 
   // ── Socket + WebRTC setup ─────────────────────────────────────────────────
   useEffect(() => {
-    const socket = io(SOCKET_URL, { transports: ['websocket'] });
+    const socket = io(SOCKET_URL, { 
+      transports: ['polling', 'websocket'],  // Try polling first, then upgrade to websocket
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+    });
     socketRef.current = socket;
 
-    const initMedia = async () => {
-      let stream = null;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      } catch (err) {
-        if (['NotAllowedError', 'PermissionDeniedError'].includes(err.name)) {
-          toast.error('Please allow camera & microphone access');
-        } else if (err.name === 'NotFoundError') {
-          toast.error('No camera or microphone found');
-        } else {
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
-            setIsVideoOn(false); isVideoOnRef.current = false;
-            toast('Camera busy — audio only', { icon: '🎤' });
-          } catch { toast.error('Cannot access microphone'); }
-        }
-      }
+    console.log('[Socket.IO] Connecting to:', SOCKET_URL);
 
-      if (!stream) return;
+    socket.on('connect', () => {
+      console.log('[Socket.IO] Connected with socket ID:', socket.id);
+    });
 
-      stream.getVideoTracks().forEach((t) => { t.enabled = isVideoOnRef.current; });
-      stream.getAudioTracks().forEach((t)  => { t.enabled = isMicOnRef.current; });
-      localStreamRef.current = stream;
-      setLocalStream(stream);
+    socket.on('disconnect', (reason) => {
+      console.log('[Socket.IO] Disconnected:', reason);
+    });
 
-      // FIX 2: send userId along with username so peers can identify the host
-      socket.emit('join-room',        roomId);
-      socket.emit('join-room-webrtc', { roomId, username: currentUsername, userId: currentUserId });
+    socket.on('connect_error', (error) => {
+      console.error('[Socket.IO] Connection error:', error);
+    });
 
-      socket.on('existing-peers', ({ peers }) => {
-        peers.forEach(({ socketId, username, userId }) => {
-          createPeerConnection(socketId, username, true);
-          // store userId on the peer so we can compare against hostUserId
-          setRemotePeers((prev) => ({
-            ...prev,
-            [socketId]: { ...(prev[socketId] || {}), username, userId },
-          }));
-        });
-      });
-
-      socket.on('new-peer-joined', ({ socketId, username, userId }) => {
-        createPeerConnection(socketId, username, false);
+    // Register ALL event handlers FIRST before joining room
+    socket.on('existing-peers', ({ peers }) => {
+      console.log('[WebRTC] Received existing peers:', peers);
+      peers.forEach(({ socketId, username, userId }) => {
+        console.log('[WebRTC] Creating peer connection to:', username, socketId);
+        createPeerConnection(socketId, username, true);
+        // store userId on the peer so we can compare against hostUserId
         setRemotePeers((prev) => ({
           ...prev,
           [socketId]: { ...(prev[socketId] || {}), username, userId },
         }));
       });
+    });
 
-      socket.on('offer', async ({ fromSocketId, offer }) => {
-        const pc = rtcPeers.current[fromSocketId] || createPeerConnection(fromSocketId, null, false);
-        try {
-          await pc.setRemoteDescription(new RTCSessionDescription(offer));
-          await drainIceBuffer(fromSocketId);
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          socket.emit('answer', { toSocketId: fromSocketId, answer: pc.localDescription });
-        } catch (e) { console.error('[WebRTC] offer error:', e); }
-      });
+    socket.on('new-peer-joined', ({ socketId, username, userId }) => {
+      console.log('[WebRTC] New peer joined:', username, socketId);
+      createPeerConnection(socketId, username, false);
+      setRemotePeers((prev) => ({
+        ...prev,
+        [socketId]: { ...(prev[socketId] || {}), username, userId },
+      }));
+    });
 
-      socket.on('answer', async ({ fromSocketId, answer }) => {
-        const pc = rtcPeers.current[fromSocketId];
-        if (!pc) return;
-        try {
-          await pc.setRemoteDescription(new RTCSessionDescription(answer));
-          await drainIceBuffer(fromSocketId);
-        } catch (e) { if (e.name !== 'InvalidStateError') console.error('[WebRTC] answer error:', e); }
-      });
+    socket.on('offer', async ({ fromSocketId, offer }) => {
+      const pc = rtcPeers.current[fromSocketId] || createPeerConnection(fromSocketId, null, false);
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(offer));
+        await drainIceBuffer(fromSocketId);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('answer', { toSocketId: fromSocketId, answer: pc.localDescription });
+      } catch (e) { console.error('[WebRTC] offer error:', e); }
+    });
 
-      socket.on('ice-candidate', async ({ fromSocketId, candidate }) => {
-        if (!candidate) return;
-        const pc = rtcPeers.current[fromSocketId];
-        if (!pc) return;
-        if (pc.remoteDescription?.type) {
-          try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch {}
-        } else {
-          iceBuffer.current[fromSocketId] = iceBuffer.current[fromSocketId] || [];
-          iceBuffer.current[fromSocketId].push(candidate);
-        }
-      });
+    socket.on('answer', async ({ fromSocketId, answer }) => {
+      const pc = rtcPeers.current[fromSocketId];
+      if (!pc) return;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+        await drainIceBuffer(fromSocketId);
+      } catch (e) { if (e.name !== 'InvalidStateError') console.error('[WebRTC] answer error:', e); }
+    });
 
-      socket.on('peer-left', ({ socketId }) => closePeerConnection(socketId));
+    socket.on('ice-candidate', async ({ fromSocketId, candidate }) => {
+      if (!candidate) return;
+      const pc = rtcPeers.current[fromSocketId];
+      if (!pc) return;
+      if (pc.remoteDescription?.type) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch {}
+      } else {
+        iceBuffer.current[fromSocketId] = iceBuffer.current[fromSocketId] || [];
+        iceBuffer.current[fromSocketId].push(candidate);
+      }
+    });
 
-      socket.on('peer-video-toggle', ({ socketId, enabled }) => {
-        setRemotePeers((prev) => ({ ...prev, [socketId]: { ...(prev[socketId] || {}), videoOn: enabled } }));
-      });
-      socket.on('peer-mic-toggle', ({ socketId, enabled }) => {
-        setRemotePeers((prev) => ({ ...prev, [socketId]: { ...(prev[socketId] || {}), micOn: enabled } }));
-      });
-    };
+    socket.on('peer-left', ({ socketId }) => closePeerConnection(socketId));
 
-    initMedia();
+    socket.on('peer-video-toggle', ({ socketId, enabled }) => {
+      setRemotePeers((prev) => ({ ...prev, [socketId]: { ...(prev[socketId] || {}), videoOn: enabled } }));
+    });
+    socket.on('peer-mic-toggle', ({ socketId, enabled }) => {
+      setRemotePeers((prev) => ({ ...prev, [socketId]: { ...(prev[socketId] || {}), micOn: enabled } }));
+    });
 
-    socket.on('chat-message',     (msg)  => setMessages((p) => p.some((m) => m.id === msg.id) ? p : [...p, msg]));
-    socket.on('output-updated',   ({ output }) => setExecutionOutput(output));
+    socket.on('chat-message', (msg) => setMessages((p) => p.some((m) => m.id === msg.id) ? p : [...p, msg]));
+    socket.on('output-updated', ({ output }) => setExecutionOutput(output));
     socket.on('problem-accepted', ({ problemId }) => setAcceptedProblems((p) => new Set([...p, problemId])));
     socket.on('problem-switched', ({ activeProblemIndex, problem }) => {
       setRoom((r) => ({ ...r, activeProblemIndex }));
@@ -506,13 +447,61 @@ useEffect(() => {
       navigate('/dashboard');
     });
 
+    // Now initialize media and join room
+    const initMedia = async () => {
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        console.log('[Media] Got media stream with tracks:', stream.getTracks().map(t => t.kind));
+      } catch (err) {
+        console.error('[Media] Error getting user media:', err.name, err.message);
+        if (['NotAllowedError', 'PermissionDeniedError'].includes(err.name)) {
+          toast.error('Please allow camera & microphone access');
+        } else if (err.name === 'NotFoundError') {
+          toast.error('No camera or microphone found');
+        } else {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            setIsVideoOn(false); isVideoOnRef.current = false;
+            toast('Camera busy — audio only', { icon: '🎤' });
+            console.log('[Media] Audio-only mode, got stream:', stream.getTracks().map(t => t.kind));
+          } catch { 
+            console.error('[Media] Cannot access any media');
+            toast.error('Cannot access microphone'); 
+          }
+        }
+      }
+
+      // Set stream FIRST before joining room
+      if (stream) {
+        stream.getVideoTracks().forEach((t) => { t.enabled = isVideoOnRef.current; });
+        stream.getAudioTracks().forEach((t) => { t.enabled = isMicOnRef.current; });
+        localStreamRef.current = stream;
+        setLocalStream(stream);
+        console.log('[Media] Local stream ready, video:', isVideoOnRef.current, 'audio:', isMicOnRef.current);
+        
+        // Add tracks to any existing peer connections (in case of race condition)
+        addTracksToAllPeers(stream);
+      }
+
+      // IMPORTANT: Wait a bit to ensure state is updated before joining
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Join room - send userId along with username so peers can identify the host
+      console.log('[Socket.IO] Joining room:', roomId, 'as', currentUsername, 'with stream:', !!localStreamRef.current);
+      socket.emit('join-room', roomId);
+      socket.emit('join-room-webrtc', { roomId, username: currentUsername, userId: currentUserId });
+    };
+
+    initMedia();
+
     return () => {
       socket.disconnect();
       Object.keys(rtcPeers.current).forEach(closePeerConnection);
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
     };
-  }, [roomId, currentUsername, currentUserId, createPeerConnection, closePeerConnection, drainIceBuffer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [roomId, currentUsername, currentUserId, createPeerConnection, closePeerConnection, drainIceBuffer, addTracksToAllPeers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Toggle video / mic ────────────────────────────────────────────────────
   const toggleVideo = useCallback(() => {
@@ -710,115 +699,17 @@ useEffect(() => {
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
 
         {/* ── LEFT — Problem panel ─────────────────────────────────────── */}
-        <div className="w-full md:w-72 lg:w-80 bg-slate-900 border-r border-slate-800 flex flex-col">
-          <div className="flex-1 p-5 overflow-y-auto">
-            <h2 className="text-xl font-bold text-cyan-400 mb-5">Current Problem</h2>
-            {currentProblem ? (
-              <div className="space-y-5 text-sm">
-                <div className="flex justify-between items-start">
-                  <h3 className="text-lg font-semibold text-white mb-2">{currentProblem.title}</h3>
-                  {isAccepted && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-700/70 text-green-100 text-xs font-medium rounded-full">
-                      <CheckCircle size={14} /> Accepted
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium
-                    ${currentProblem.difficulty === 'Easy'   ? 'bg-green-700/40 text-green-300'  : ''}
-                    ${currentProblem.difficulty === 'Medium' ? 'bg-yellow-700/40 text-yellow-300' : ''}
-                    ${currentProblem.difficulty === 'Hard'   ? 'bg-red-700/40 text-red-300'       : ''}`}>
-                    {currentProblem.difficulty}
-                  </span>
-                  {currentProblem.tags?.map((tag) => (
-                    <span key={tag} className="text-xs bg-cyan-900/40 text-cyan-300 px-2 py-0.5 rounded-full">{tag}</span>
-                  ))}
-                </div>
-                <div className="text-slate-300 prose prose-invert prose-sm max-w-none leading-relaxed">
-                  <ReactMarkdown>{currentProblem.description}</ReactMarkdown>
-                </div>
-                {currentProblem.constraints && (
-                  <div>
-                    <h4 className="text-sm font-medium text-slate-400 mb-2">Constraints</h4>
-                    <pre className="bg-slate-950 p-3.5 rounded-lg text-slate-300 text-xs overflow-x-auto border border-slate-700">{currentProblem.constraints}</pre>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="text-slate-400 text-sm">No problem assigned yet</p>
-            )}
-
-            {firstExample && (
-              <div className="mt-7">
-                <h4 className="text-base font-semibold text-cyan-300 mb-3">Example 1</h4>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs text-slate-400 mb-1.5">Input</label>
-                    <pre className="bg-slate-950 p-3.5 rounded-lg text-slate-300 text-xs overflow-x-auto whitespace-pre-wrap border border-slate-700">{firstExample.input}</pre>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-slate-400 mb-1.5">Output</label>
-                    <pre className="bg-slate-950 p-3.5 rounded-lg text-slate-300 text-xs overflow-x-auto whitespace-pre-wrap border border-slate-700">{firstExample.output}</pre>
-                  </div>
-                  {firstExample.explanation && (
-                    <div>
-                      <label className="block text-xs text-slate-400 mb-1.5">Explanation</label>
-                      <div className="bg-slate-950 p-3.5 rounded-lg text-slate-300 text-xs border border-slate-700">{firstExample.explanation}</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Problem switcher */}
-          <div className="border-t border-slate-700 p-5 bg-slate-950">
-            <h3 className="text-lg font-semibold text-white mb-4">Problems in Session</h3>
-            {totalProblems > 0 && (
-              <p className="text-sm text-cyan-300 mb-4 text-center font-medium">
-                Question {currentIndex + 1} / {totalProblems}
-              </p>
-            )}
-            {isHost && totalProblems > 1 && (
-              <div className="flex gap-3 mb-5">
-                <button onClick={() => switchProblem(currentIndex - 1)} disabled={currentIndex === 0}
-                  className="flex-1 py-2.5 px-4 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white rounded-lg flex items-center justify-center gap-2 text-sm transition-colors">
-                  <ArrowLeft size={16} /> Prev
-                </button>
-                <button onClick={() => switchProblem(currentIndex + 1)} disabled={currentIndex === totalProblems - 1}
-                  className="flex-1 py-2.5 px-4 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white rounded-lg flex items-center justify-center gap-2 text-sm transition-colors">
-                  Next <ArrowRight size={16} />
-                </button>
-              </div>
-            )}
-            {totalProblems > 0 && (
-              <div className="space-y-2 max-h-52 overflow-y-auto pr-2">
-                {room.problems.map((p, idx) => {
-                  const pid   = p.problem._id;
-                  const isCur = idx === currentIndex;
-                  // FIX 1: check acceptedBy from DB data for the problem list too
-                  const isAcc = acceptedProblems.has(pid.toString());
-                  return (
-                    <div key={pid} className={`p-3.5 rounded-lg border text-sm transition-colors
-                      ${isCur ? 'bg-cyan-900/30 border-cyan-500' : 'bg-slate-800/50 border-slate-700 hover:bg-slate-800'}`}>
-                      <p className="font-medium text-white truncate">{p.problem.title}</p>
-                      <div className="flex items-center justify-between mt-1 text-xs">
-                        <span className="text-slate-400">{p.problem.difficulty}</span>
-                        <span className={`flex items-center gap-1
-                          ${isCur && !isAcc ? 'text-cyan-400 font-medium' : ''}
-                          ${isAcc           ? 'text-green-400 font-medium' : ''}
-                          ${!isCur && !isAcc ? 'text-slate-500' : ''}`}>
-                          {isAcc && <CheckCircle size={14} />}
-                          {isCur && !isAcc ? 'Active' : isAcc ? 'Accepted' : 'Pending'}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
+        <ProblemPanel
+          currentProblem={currentProblem}
+          isAccepted={isAccepted}
+          firstExample={firstExample}
+          room={room}
+          totalProblems={totalProblems}
+          currentIndex={currentIndex}
+          isHost={isHost}
+          switchProblem={switchProblem}
+          acceptedProblems={acceptedProblems}
+        />
 
         {/* ── MIDDLE — Editor ──────────────────────────────────────────── */}
         <div className="flex-1 bg-slate-950 flex flex-col overflow-hidden">
@@ -976,41 +867,14 @@ useEffect(() => {
           </div>
 
           {/* Chat */}
-          <div className="flex-1 flex flex-col min-h-0 max-h-[calc(100vh-360px)] p-5 overflow-hidden">
-            <h3 className="text-lg font-semibold text-white mb-3">💬 Chat</h3>
-            <div className="flex-1 bg-slate-950 rounded-2xl p-4 overflow-y-auto space-y-3 text-sm min-h-0">
-              {messages.map((msg) => {
-                const mine = msg.userId === currentUserId;
-                return (
-                  <div key={msg.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[75%] px-4 py-3 rounded-2xl break-words shadow-sm
-                      ${mine ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}`}>
-                      <div className="text-[11px] opacity-80 mb-1 flex items-center gap-1.5">
-                        <span className="font-medium">{msg.username}</span>
-                        <span className="text-[10px] opacity-60">• {msg.time}</span>
-                      </div>
-                      <div className="leading-relaxed">{msg.text}</div>
-                    </div>
-                  </div>
-                );
-              })}
-              <div ref={messagesEndRef} />
-            </div>
-            <div className="mt-4 flex gap-2">
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendChat(); } }}
-                placeholder="Type a message…"
-                className="flex-1 bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-2xl px-5 py-3 text-sm outline-none placeholder:text-slate-500"
-              />
-              <button onClick={handleSendChat}
-                className="bg-cyan-600 hover:bg-cyan-500 w-12 h-12 flex items-center justify-center rounded-2xl transition-colors">
-                <Send size={20} />
-              </button>
-            </div>
-          </div>
+          <ChatPanel
+            messages={messages}
+            chatInput={chatInput}
+            setChatInput={setChatInput}
+            handleSendChat={handleSendChat}
+            currentUserId={currentUserId}
+            messagesEndRef={messagesEndRef}
+          />
 
           {/* Leave / End */}
           <div className="p-5 border-t border-slate-700 shrink-0">

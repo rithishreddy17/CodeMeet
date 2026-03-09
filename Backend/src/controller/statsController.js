@@ -296,3 +296,235 @@ export const getAdminDashboardStats = async (req, res) => {
     });
   }
 };
+
+// GET /api/stats/user/recent-activity - Get user's recent submissions and rooms
+export const getUserRecentActivity = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const limit = parseInt(req.query.limit) || 5;
+
+    // Get recent submissions (last 5)
+    const recentSubmissions = await Submission.find({ userId })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .populate('problemId', 'title difficulty')
+      .select('problemId status passedTestCases totalTestCases createdAt language');
+
+    // Get recent rooms (created or joined)
+    const recentRooms = await Room.find({
+      $or: [
+        { host: userId },
+        { participants: userId }
+      ]
+    })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .populate('host', 'username')
+      .populate('problems.problem', 'title')
+      .select('roomId name host status createdAt participants problems');
+
+    res.json({
+      success: true,
+      recentSubmissions: recentSubmissions.map(sub => ({
+        id: sub._id,
+        problemTitle: sub.problemId?.title || 'Unknown Problem',
+        difficulty: sub.problemId?.difficulty || 'Medium',
+        status: sub.status,
+        passedTestCases: sub.passedTestCases,
+        totalTestCases: sub.totalTestCases,
+        language: sub.language,
+        timestamp: sub.createdAt
+      })),
+      recentRooms: recentRooms.map(room => ({
+        id: room._id,
+        roomId: room.roomId,
+        name: room.name || `${room.host?.username || 'User'}'s Room`,
+        isHost: room.host?._id?.toString() === userId,
+        status: room.status,
+        problemCount: room.problems?.length || 0,
+        participantCount: room.participants?.length || 0,
+        timestamp: room.createdAt
+      }))
+    });
+  } catch (error) {
+    console.error('Get user recent activity error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch recent activity'
+    });
+  }
+};
+
+// GET /api/stats/user/analytics - Get user's submission analytics
+export const getUserAnalytics = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // Get all user submissions
+    const allSubmissions = await Submission.find({ userId });
+
+    if (allSubmissions.length === 0) {
+      return res.json({
+        success: true,
+        analytics: {
+          totalSubmissions: 0,
+          successRate: 0,
+          languageDistribution: {},
+          statusBreakdown: {
+            AC: 0,
+            WA: 0,
+            RE: 0,
+            TLE: 0,
+            CE: 0
+          },
+          averageAccuracy: 0
+        }
+      });
+    }
+
+    // Calculate success rate
+    const acceptedCount = allSubmissions.filter(s => s.status === 'AC').length;
+    const successRate = Math.round((acceptedCount / allSubmissions.length) * 100);
+
+    // Language distribution
+    const languageDistribution = {};
+    allSubmissions.forEach(sub => {
+      languageDistribution[sub.language] = (languageDistribution[sub.language] || 0) + 1;
+    });
+
+    // Status breakdown
+    const statusBreakdown = {
+      AC: allSubmissions.filter(s => s.status === 'AC').length,
+      WA: allSubmissions.filter(s => s.status === 'WA').length,
+      RE: allSubmissions.filter(s => s.status === 'RE').length,
+      TLE: allSubmissions.filter(s => s.status === 'TLE').length,
+      CE: allSubmissions.filter(s => s.status === 'CE').length
+    };
+
+    // Average accuracy (passed test cases / total test cases)
+    const totalPassed = allSubmissions.reduce((sum, s) => sum + s.passedTestCases, 0);
+    const totalTests = allSubmissions.reduce((sum, s) => sum + s.totalTestCases, 0);
+    const averageAccuracy = totalTests > 0 ? Math.round((totalPassed / totalTests) * 100) : 0;
+
+    res.json({
+      success: true,
+      analytics: {
+        totalSubmissions: allSubmissions.length,
+        successRate,
+        languageDistribution,
+        statusBreakdown,
+        averageAccuracy
+      }
+    });
+  } catch (error) {
+    console.error('Get user analytics error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch analytics'
+    });
+  }
+};
+
+// GET /api/stats/user/streak - Get user's activity streak and calendar data
+export const getUserStreak = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // Get all user submissions sorted by date
+    const submissions = await Submission.find({ userId })
+      .sort({ createdAt: 1 })
+      .select('createdAt status');
+
+    if (submissions.length === 0) {
+      return res.json({
+        success: true,
+        streak: {
+          currentStreak: 0,
+          longestStreak: 0,
+          totalActiveDays: 0,
+          calendar: {}
+        }
+      });
+    }
+
+    // Helper function to get date string (YYYY-MM-DD) using local date
+    const getDateString = (date) => {
+      const d = new Date(date);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+
+    // Build calendar data (date -> submission count)
+    const calendar = {};
+    submissions.forEach(sub => {
+      const dateStr = getDateString(sub.createdAt);
+      calendar[dateStr] = (calendar[dateStr] || 0) + 1;
+    });
+
+    // Get unique active days
+    const activeDays = Object.keys(calendar).sort();
+    const totalActiveDays = activeDays.length;
+
+    // Calculate current streak
+    let currentStreak = 0;
+    const today = getDateString(new Date());
+    const yesterday = getDateString(new Date(Date.now() - 86400000));
+
+    // Check if user was active today or yesterday
+    if (calendar[today] || calendar[yesterday]) {
+      currentStreak = 1;
+      // Start from today if active, otherwise from yesterday
+      let checkDate = new Date(calendar[today] ? today : yesterday);
+      
+      // Go backwards day by day to count consecutive days
+      while (true) {
+        checkDate.setDate(checkDate.getDate() - 1);
+        const prevDateStr = getDateString(checkDate);
+        
+        if (calendar[prevDateStr]) {
+          currentStreak++;
+        } else {
+          break; // Streak broken
+        }
+      }
+    }
+
+    // Calculate longest streak
+    let longestStreak = 0;
+    let tempStreak = 1;
+
+    for (let i = 1; i < activeDays.length; i++) {
+      const prevDate = new Date(activeDays[i - 1]);
+      const currDate = new Date(activeDays[i]);
+      
+      // Check if dates are consecutive (difference of 1 day)
+      const dayDiff = Math.floor((currDate - prevDate) / 86400000);
+      
+      if (dayDiff === 1) {
+        tempStreak++;
+      } else {
+        longestStreak = Math.max(longestStreak, tempStreak);
+        tempStreak = 1;
+      }
+    }
+    longestStreak = Math.max(longestStreak, tempStreak);
+
+    res.json({
+      success: true,
+      streak: {
+        currentStreak,
+        longestStreak,
+        totalActiveDays,
+        calendar
+      }
+    });
+  } catch (error) {
+    console.error('Get user streak error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch streak data'
+    });
+  }
+};

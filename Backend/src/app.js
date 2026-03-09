@@ -8,7 +8,7 @@ import { createServer } from 'http';
 import { Server }      from 'socket.io';
 import mongoose        from 'mongoose';
 import dotenv          from 'dotenv';
-import './collabServer.js';
+import { setupCollabServer } from './collabServer.js';
 
 import authRoutes    from './routes/auth.routes.js';
 import problemRoutes from './routes/problem.routes.js';
@@ -28,6 +28,8 @@ const io = new Server(httpServer, {
     methods:     ['GET', 'POST', 'PATCH', 'DELETE'],
     credentials: true,
   },
+  // Remove explicit path and transports to let Socket.IO handle defaults
+  allowEIO3: true,
 });
 
 // roomId -> Map<socketId, { username }>
@@ -52,20 +54,22 @@ io.on('connection', (socket) => {
     const room = getRoom(roomId);
 
     // Send existing peers to the newcomer
-    socket.emit('existing-peers', {
-      peers: [...room.entries()].map(([sid, info]) => ({
-        socketId: sid,
-        username: info.username,
-        userId:   info.userId,
-      })),
-    });
+    const existingPeers = [...room.entries()].map(([sid, info]) => ({
+      socketId: sid,
+      username: info.username,
+      userId:   info.userId,
+    }));
+    
+    console.log(`[WebRTC] ${username} joining ${roomId}, existing peers:`, existingPeers.map(p => p.username));
+    
+    socket.emit('existing-peers', { peers: existingPeers });
 
     // Add self after sending existing peers
     room.set(socket.id, { username, userId});
 
     // Notify others
     socket.to(roomId).emit('new-peer-joined', { socketId: socket.id, username, userId });
-    console.log(`[WebRTC] ${username} joined ${roomId} (${room.size} total)`);
+    console.log(`[WebRTC] ${username} joined ${roomId} (${room.size} total users now)`);
   });
 
   // Signaling - relay only, no processing
@@ -120,5 +124,13 @@ mongoose
   .then(()  => console.log('MongoDB connected'))
   .catch((e) => console.error('MongoDB error:', e));
 
+// Setup ShareDB on the same HTTP server
+setupCollabServer(httpServer);
+
 const PORT = process.env.PORT || 5000;
-httpServer.listen(PORT, () => console.log(`Server on port ${PORT}`));
+httpServer.listen(PORT, () => {
+  console.log(`✅  Server running on port ${PORT}`);
+  console.log(`   - Express API: http://localhost:${PORT}`);
+  console.log(`   - Socket.IO: ws://localhost:${PORT}`);
+  console.log(`   - ShareDB: ws://localhost:${PORT}/sharedb`);
+});

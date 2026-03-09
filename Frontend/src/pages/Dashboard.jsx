@@ -6,11 +6,20 @@ import toast from 'react-hot-toast';
 import { useUsername, useUserDispatch, useActiveRoom } from '../redux/hooks';
 import { TrendingUp, Code, Award, Users, UserPlus } from 'lucide-react';
 import AuthHeader from '../components/layout/AuthHeader';
+import ActivityCalendar from '../components/ActivityCalendar';
+import RecentSubmissions from '../components/dashboard/RecentSubmissions';
+import RecentRooms from '../components/dashboard/RecentRooms';
+import SubmissionAnalytics from '../components/dashboard/SubmissionAnalytics';
+import StatsCard from '../components/dashboard/StatsCard';
+import ActiveRoomAlert from '../components/dashboard/ActiveRoomAlert';
 import { API_URL } from '../config/api';
 
 const Dashboard = () => {
   const [currentRoom, setCurrentRoom] = useState(null);
   const [recentRooms, setRecentRooms] = useState([]);
+  const [recentSubmissions, setRecentSubmissions] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [streak, setStreak] = useState(null);
   const [userProblems, setUserProblems] = useState([]);
   const [stats, setStats] = useState({
     problemsCreated: 0,
@@ -59,6 +68,43 @@ const Dashboard = () => {
           setUserProblems(problems);
         } catch (err) {
           console.error('Failed to fetch problems:', err);
+        }
+
+        // Fetch recent activity
+        try {
+          const activityRes = await axios.get(`${API_URL}/api/stats/user/recent-activity`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (activityRes.data.success) {
+            setRecentSubmissions(activityRes.data.recentSubmissions || []);
+            setRecentRooms(activityRes.data.recentRooms || []);
+          }
+        } catch (err) {
+          console.error('Failed to fetch recent activity:', err);
+        }
+
+        // Fetch analytics
+        try {
+          const analyticsRes = await axios.get(`${API_URL}/api/stats/user/analytics`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (analyticsRes.data.success) {
+            setAnalytics(analyticsRes.data.analytics);
+          }
+        } catch (err) {
+          console.error('Failed to fetch analytics:', err);
+        }
+
+        // Fetch streak data
+        try {
+          const streakRes = await axios.get(`${API_URL}/api/stats/user/streak`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (streakRes.data.success) {
+            setStreak(streakRes.data.streak);
+          }
+        } catch (err) {
+          console.error('Failed to fetch streak data:', err);
         }
 
         // Calculate dynamic stats
@@ -191,81 +237,75 @@ const Dashboard = () => {
 
         {/* Dynamic Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="bg-linear-to-br from-purple-900/50 to-purple-800/20 p-6 rounded-2xl shadow-lg border border-purple-700/30 hover:border-purple-500/50 transition">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm text-gray-400 font-medium">Practice Problems</h4>
-                <p className="text-4xl font-bold mt-2">{stats.practiceSolved} / {stats.totalPracticeProblems}</p>
-                <p className="text-xs text-purple-300 mt-2">
-                  {stats.totalPracticeProblems > 0 
-                    ? `${Math.round((stats.practiceSolved / stats.totalPracticeProblems) * 100)}% completed`
-                    : 'No problems available'}
-                </p>
-              </div>
-              <Award className="text-purple-400 w-12 h-12 opacity-40" />
-            </div>
-          </div>
-
-          <div className="bg-linear-to-br from-blue-900/50 to-blue-800/20 p-6 rounded-2xl shadow-lg border border-blue-700/30 hover:border-blue-500/50 transition">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm text-gray-400 font-medium">Questions Created</h4>
-                <p className="text-4xl font-bold mt-2">{stats.problemsCreated}</p>
-                <p className="text-xs text-blue-300 mt-2">
-                  {stats.problemsCreated > 0 ? 'For collaborative sessions' : 'Create your first problem'}
-                </p>
-              </div>
-              <Code className="text-blue-400 w-12 h-12 opacity-40" />
-            </div>
-          </div>
-
-          <div className="bg-linear-to-br from-cyan-900/50 to-cyan-800/20 p-6 rounded-2xl shadow-lg border border-cyan-700/30 hover:border-cyan-500/50 transition">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm text-gray-400 font-medium">Sessions Created</h4>
-                <p className="text-4xl font-bold mt-2">{stats.sessionsCreated}</p>
-                <p className="text-xs text-cyan-300 mt-2">
-                  {stats.sessionsCreated > 0 ? 'Rooms you hosted' : 'Create your first session'}
-                </p>
-              </div>
-              <UserPlus className="text-cyan-400 w-12 h-12 opacity-40" />
-            </div>
-          </div>
-
-          <div className="bg-linear-to-br from-green-900/50 to-green-800/20 p-6 rounded-2xl shadow-lg border border-green-700/30 hover:border-green-500/50 transition">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm text-gray-400 font-medium">Global Rank</h4>
-                <p className="text-4xl font-bold mt-2">{stats.rank ? `#${stats.rank}` : 'Unranked'}</p>
-                <p className="text-xs text-green-300 mt-2">
-                  {stats.rank ? 'Based on problems solved' : 'Solve problems to get ranked'}
-                </p>
-              </div>
-              <TrendingUp className="text-green-400 w-12 h-12 opacity-40" />
-            </div>
-          </div>
+          <StatsCard
+            title="Practice Problems"
+            value={`${stats.practiceSolved} / ${stats.totalPracticeProblems}`}
+            subtitle={stats.totalPracticeProblems > 0 
+              ? `${Math.round((stats.practiceSolved / stats.totalPracticeProblems) * 100)}% completed`
+              : 'No problems available'}
+            icon={Award}
+            gradientFrom="purple-900/50"
+            gradientTo="purple-800/20"
+            borderColor="border-purple-700/30 hover:border-purple-500/50"
+            iconColor="text-purple-400"
+          />
+          
+          <StatsCard
+            title="Questions Created"
+            value={stats.problemsCreated}
+            subtitle={stats.problemsCreated > 0 ? 'For collaborative sessions' : 'Create your first problem'}
+            icon={Code}
+            gradientFrom="blue-900/50"
+            gradientTo="blue-800/20"
+            borderColor="border-blue-700/30 hover:border-blue-500/50"
+            iconColor="text-blue-400"
+          />
+          
+          <StatsCard
+            title="Sessions Created"
+            value={stats.sessionsCreated}
+            subtitle={stats.sessionsCreated > 0 ? 'Rooms you hosted' : 'Create your first session'}
+            icon={UserPlus}
+            gradientFrom="cyan-900/50"
+            gradientTo="cyan-800/20"
+            borderColor="border-cyan-700/30 hover:border-cyan-500/50"
+            iconColor="text-cyan-400"
+          />
+          
+          <StatsCard
+            title="Global Rank"
+            value={stats.rank ? `#${stats.rank}` : 'Unranked'}
+            subtitle={stats.rank ? 'Based on problems solved' : 'Solve problems to get ranked'}
+            icon={TrendingUp}
+            gradientFrom="green-900/50"
+            gradientTo="green-800/20"
+            borderColor="border-green-700/30 hover:border-green-500/50"
+            iconColor="text-green-400"
+          />
         </div>
 
         {/* Active Room Alert */}
-        {currentRoom && (
-          <div className="bg-linear-to-r from-blue-600/30 to-cyan-600/30 border border-blue-500/50 rounded-2xl p-6 shadow-lg">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-xl font-semibold flex items-center gap-2">
-                  <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
-                  Active Session in Progress
-                </h3>
-                <p className="text-sm text-gray-300 mt-2">You have an ongoing room session. Continue where you left off.</p>
-              </div>
-              <button
-                onClick={() => navigate(`/room/${currentRoom.roomId || currentRoom._id || currentRoom}`)}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold transition whitespace-nowrap ml-4"
-              >
-                Continue
-              </button>
-            </div>
-          </div>
+        <ActiveRoomAlert currentRoom={currentRoom} />
+
+        {/* Activity Streak Calendar */}
+        {streak && (
+          <ActivityCalendar 
+            calendar={streak.calendar}
+            currentStreak={streak.currentStreak}
+            longestStreak={streak.longestStreak}
+          />
         )}
+
+        {/* Recent Activity Section */}
+        {(recentSubmissions.length > 0 || recentRooms.length > 0) && (
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <RecentSubmissions submissions={recentSubmissions} getTimeAgo={getTimeAgo} />
+            <RecentRooms rooms={recentRooms} getTimeAgo={getTimeAgo} />
+          </section>
+        )}
+
+        {/* Submission Analytics */}
+        <SubmissionAnalytics analytics={analytics} />
 
         {/* Your Problems Section */}
         {userProblems.length > 0 && (
