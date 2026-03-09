@@ -57,6 +57,7 @@ const ContactUs = () => {
         {
           from_name: formData.name,
           from_email: formData.email,
+          reply_to: formData.email,
           subject: formData.subject,
           message: formData.message,
           to_name: 'CodeMeet Team'
@@ -105,6 +106,7 @@ const ContactUs = () => {
           background: linear-gradient(135deg, rgba(6,182,212,0.06) 0%, transparent 60%);
           opacity: 0;
           transition: opacity 0.35s ease;
+          pointer-events: none;
         }
         .contact-card:hover {
           border-color: rgba(6,182,212,0.35);

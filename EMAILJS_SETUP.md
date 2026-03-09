@@ -18,22 +18,37 @@ This guide will help you configure EmailJS for the Contact Us page.
 ### 3. Create an Email Template
 - Go to **Email Templates**
 - Click **Create New Template**
+- **IMPORTANT: Configure the "To" email field** to your email where you want to receive messages
+- **IMPORTANT: Configure the "Reply-To" field** to `{{reply_to}}` so you can reply directly to users
 - Use the following variables in your template:
   - `{{from_name}}` - Sender's name
   - `{{from_email}}` - Sender's email
+  - `{{reply_to}}` - Reply-to email (should be same as from_email)
   - `{{subject}}` - Email subject
   - `{{message}}` - Email message
   - `{{to_name}}` - Recipient name (e.g., "CodeMeet Team")
 
-#### Example Template:
+#### Template Configuration:
 ```
-From: {{from_name}} ({{from_email}})
+To Email: your-email@example.com (your actual email)
+Reply-To: {{reply_to}}
+From Name: CodeMeet Contact Form
+Subject: Contact Form: {{subject}}
+```
+
+#### Example Template Body:
+```
+New message from CodeMeet Contact Form
+
+From: {{from_name}} <{{from_email}}>
 Subject: {{subject}}
 
+Message:
 {{message}}
 
 ---
 This email was sent from the CodeMeet Contact Form.
+You can reply directly to this email to respond to {{from_name}}.
 ```
 
 - Save the template and copy the **Template ID**
@@ -82,6 +97,13 @@ VITE_EMAILJS_PUBLIC_KEY=your_public_key_here
 - EmailJS automatically handles CORS, but if you see errors:
   - Check your EmailJS service is active
   - Verify your Public Key is correct
+
+### Reply-To Not Working
+- **Important**: Emails are sent FROM your configured email service (e.g., Gmail), not from the user's email
+- This is normal behavior - you cannot send emails "from" arbitrary addresses
+- The `reply_to` field ensures when you click "Reply", it goes to the user's email
+- Make sure you've set the "Reply-To" field in your EmailJS template to `{{reply_to}}`
+- The user's email will appear in the email body as `{{from_email}}`
 
 ## Free Tier Limits
 - EmailJS free tier includes:
