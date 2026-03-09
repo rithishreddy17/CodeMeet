@@ -4,27 +4,141 @@ A modern platform for conducting technical interviews and collaborative coding s
 
 ## 🚀 Features
 
-### Core Features
-- **Real-time Collaborative Editing** - Multi-cursor support with ShareDB on a single shared document
+### 👥 Collaboration Features
+- **Real-time Collaborative Editing** - Multi-cursor support with ShareDB for synchronized code editing
 - **Live Video & Audio Calls** - WebRTC-based peer-to-peer communication with connection state indicators
-- **Code Execution** - Execute and test code in 60+ programming languages via Judge0 API
-- **Multi-Problem Sessions** - Host can switch between multiple coding problems during a session
+- **In-Room Chat** - Real-time messaging system within collaborative sessions
+- **Multi-Problem Sessions** - Host can dynamically switch between multiple problems during a session
 - **Session Persistence** - Automatic reconnection with state recovery on page refresh
-- **Practice Mode** - Solo practice with LeetCode-style problems and test case validation
+- **Smart Reconnection** - Handles WebRTC and WebSocket reconnection logic automatically
+- **Room Management** - Create, join, leave, and end rooms with host controls
 
-### Advanced Features
-- **Admin Dashboard** - User management, analytics, and problem creation
-- **Real-time Chat** - In-room messaging system
+### 💻 Code Execution & Practice
+- **60+ Programming Languages** - Execute code in languages like Python, JavaScript, C++, Java, Go, Rust, etc.
+- **Practice Mode** - Solo practice with LeetCode-style problems
+- **Test Case Validation** - Run code against predefined test cases
+- **Submission History** - Track all code submissions with timestamps and results
+- **Code Auto-Save** - LocalStorage backup for practice problems
+- **Two Execution Modes**:
+  - **Run Code**: Test with first example only
+  - **Submit**: Run against all hidden test cases
+- **Detailed Results** - View passed/failed test cases, execution time, memory usage, and error messages
+- **Language-Specific Templates** - Pre-filled code templates for each language
+
+### 📊 User Dashboard & Analytics
+- **Personal Dashboard** - Comprehensive overview of your coding journey
+- **Activity Streak Calendar** - GitHub-style contribution calendar showing daily practice activity
+- **Current & Longest Streak** - Track consecutive days of problem solving
+- **Statistics Overview**:
+  - Practice problems solved (with completion percentage)
+  - Questions created (for admin users)
+  - Sessions created (total rooms hosted)
+  - Global ranking among all users
+- **Recent Activity Section**:
+  - Recent problem submissions with status (Accepted/Wrong Answer/etc.)
+  - Recent rooms joined or hosted
+  - Submission analytics with visual charts
+- **Submission Analytics**:
+  - Acceptance rate calculation
+  - Language-wise submission distribution
+  - Difficulty-level breakdown
+  - Visual pie charts for easy comprehension
+- **Active Room Alert** - Quick access to rejoin active collaborative sessions
+- **Problem Management** - View and manage problems you've created
+
+### 🎓 Practice System
+- **Problem Library** - Browse and solve curated coding problems
+- **Difficulty Filtering** - Filter by Easy, Medium, Hard difficulty levels
+- **Search Functionality** - Find problems by title or keywords
+- **Problem Statistics**:
+  - Total submissions count
+  - Acceptance rate
+  - Solved status indicator
+- **Problem Details**:
+  - Description and constraints
+  - Example test cases with explanations
+  - Tags/topics for categorization
+  - Hints (if available)
+- **Monaco Editor Integration** - VS Code-like editing experience
+- **Multi-Language Support** - Switch languages while solving
+- **Personal Progress Tracking** - See which problems you've solved
+
+### 👑 Admin Dashboard
+- **Platform Overview**:
+  - Total users (excluding admins)
+  - Total practice problems
+  - Total submissions
+  - Acceptance rate statistics
+  - Total collaborative rooms created
+- **User Management**:
+  - View all registered users
+  - User statistics (problems solved, acceptance rate)
+  - Search and filter users
+  - User ranking system
+- **Problem Management**:
+  - Create new practice problems
+  - Edit existing problems
+  - Delete problems
+  - Add test cases (visible and hidden)
+  - Set difficulty levels
+  - Add tags and hints
+- **Analytics & Insights**:
+  - Problem difficulty breakdown (Easy/Medium/Hard)
+  - Recent submission activity
+  - Most popular problems (by solve count)
+  - Top performing users
+  - Submission trends over time
+- **Admin Problem Creator**:
+  - Rich text editor for problem descriptions
+  - Dynamic test case addition
+  - Example case management
+  - Constraints and notes sections
+
+### 🔐 Authentication & Security
+- **JWT-Based Authentication** - Secure token-based auth system
+- **Role-Based Access Control** - User and Admin roles
+- **Protected Routes** - Frontend route protection
+- **Password Encryption** - Bcrypt hashing for password security
+- **Token Expiration** - Automatic session timeout
+- **Secure Admin Access** - Separate admin login with special key verification
+- **Profile Management** - Edit name, username, email
+- **Password Change** - Secure password update functionality
+
+### 📈 Leaderboard & Rankings
+- **Global Leaderboard** - Top users ranked by problems solved
+- **User Statistics** - Acceptance rate, total submissions
+- **Real-time Updates** - Rankings update as users solve problems
+- **Performance Metrics** - Compare your progress with others
+
+### 📧 Contact & Support
 - **Contact Form** - EmailJS integration for user inquiries
-- **Authentication** - Secure JWT-based auth with role-based access control
-- **Code Syntax Highlighting** - Monaco Editor with multi-language support
-- **Responsive UI** - Tailwind CSS with dark mode optimized design
+- **Email Validation** - Automatic form validation
+- **Auto-Reply Configuration** - Reply-to field setup for easy responses
+- **Multiple Contact Channels** - Email, phone, social links
+- **Contact Information Display** - Office location, hours, phone numbers
 
-### Technical Highlights
-- **Single Port Deployment** - Express, Socket.IO, and ShareDB run on the same port (5000) for easy free hosting
-- **Automatic Reconnection** - Smart reconnection logic for both WebRTC and WebSocket connections  
-- **Race Condition Handling** - Proper event listener ordering to prevent peer visibility issues
-- **Session Safety** - Distinguishes between page refresh and tab close to prevent accidental session termination
+### 🎨 User Interface
+- **Modern Dark Theme** - Beautiful gradient-based UI optimized for long coding sessions
+- **Responsive Design** - Works seamlessly on desktop, tablet, and mobile
+- **Monaco Editor** - VS Code's editor with IntelliSense and syntax highlighting
+- **Toast Notifications** - React-hot-toast for user feedback
+- **Loading States** - Skeleton loaders and spinners for better UX
+- **Icon Library** - Lucide React icons throughout the UI
+- **Tailwind CSS** - Utility-first styling for consistent design
+- **Smooth Animations** - Transition effects and hover states
+- **Accessibility** - Keyboard navigation and screen reader support
+
+### 🔧 Technical Highlights
+- **Single Port Deployment** - Express, Socket.IO, and ShareDB run on port 5000 for easy hosting
+- **Automatic Reconnection** - Smart reconnection logic for WebRTC and WebSocket
+- **Race Condition Handling** - Proper event listener ordering
+- **Session Safety** - Distinguishes page refresh from tab close
+- **Optimized Database Queries** - Efficient aggregation pipelines
+- **Error Handling** - Comprehensive error catching and user-friendly messages
+- **Environment Variables** - Secure configuration management
+- **CORS Protection** - Configured origin restrictions
+- **Rate Limiting** - API rate limiting for security
+- **Validation Middleware** - Input validation on all endpoints
 
 ## 📋 Tech Stack
 
@@ -316,15 +430,383 @@ npm test         # Run tests (if configured)
 3. Check console for connection state logs
 4. Toggle video/mic to test controls
 
-## 📚 API Documentation
+## � How to Use CodeMeet
+
+### For Regular Users
+
+#### 1. Getting Started
+1. **Register/Login**: Create an account or login at `/login`
+2. **Dashboard**: View your statistics, recent activity, and streak calendar
+3. **Explore**: Navigate using the header menu (Dashboard, Practice, Create Room, Join Room)
+
+#### 2. Practice Mode
+1. **Browse Problems**: Click "Practice" from dashboard
+2. **Filter & Search**: Filter by difficulty (Easy/Medium/Hard) or search by title
+3. **Solve a Problem**:
+   - Select a problem to view details
+   - Choose programming language from dropdown
+   - Write code in the Monaco editor
+   - Click **"Run"** to test with first example
+   - Click **"Submit"** to run all test cases
+   - View results (pass/fail, execution time, memory usage)
+4. **Track Progress**: Solved problems marked with green checkmark
+5. **View History**: Check your submission history for each problem
+
+#### 3. Collaborative Coding (Interview Mode)
+1. **Create a Room**:
+   - Click "Create Room" in navigation
+   - Enter room name
+   - Select problems to include
+   - Click "Create" to generate room
+   - Share the room ID with participants
+2. **Join a Room**:
+   - Click "Join Room" in navigation
+   - Enter the room ID shared by host
+   - Allow camera/mic permissions
+   - Start collaborating!
+3. **During Session**:
+   - **Editor**: Type code collaboratively (see other user's cursor)
+   - **Video/Chat**: Communicate via video or text chat
+   - **Problem Switching**: Host can switch between problems
+   - **Test Code**: Run code to verify functionality
+   - **Leave/End**: Participants can leave; host can end session
+
+#### 4. Dashboard Features
+- **Activity Streak**: Track consecutive days of practice (like GitHub)
+- **Statistics**: View problems solved, sessions created, global rank
+- **Recent Activity**: See latest submissions and rooms
+- **Analytics**: Visual charts of your progress (acceptance rate, language distribution)
+- **Active Room**: Quick rejoin button if you have an active session
+
+#### 5. Profile Management
+- Click profile icon → "Edit Profile"
+- Update name, email
+- Change password securely
+- View your global ranking
+
+### For Admin Users
+
+#### 1. Admin Login
+1. Navigate to `/admin-login`
+2. Enter admin username, password, and admin key
+3. Access admin dashboard
+
+#### 2. Admin Dashboard Overview
+- **Platform Statistics**: Total users, problems, submissions, acceptance rate
+- **User Management**: View all users, their stats, and rankings
+- **Activity Monitoring**: Recent submissions and popular problems
+- **Problem Analytics**: Difficulty breakdown and solve rates
+
+#### 3. Problem Management
+1. **Create Problem**:
+   - Click "Add Problem" or "Create Problem"
+   - Fill in problem details (title, difficulty, description)
+   - Add example test cases (visible to users)
+   - Add hidden test cases (for submission validation)
+   - Set constraints and hints
+   - Add tags for categorization
+   - Click "Create Problem"
+
+2. **Edit Problem**:
+   - Navigate to "Practice Problems"
+   - Click edit icon on any problem
+   - Modify details as needed
+   - Save changes
+
+3. **Delete Problem**:
+   - Click delete icon (use with caution!)
+   - Confirm deletion
+
+#### 4. User Analytics
+- View leaderboard and user rankings
+- Monitor submission trends
+- Identify popular problems
+- Track platform growth
+
+## �📚 API Documentation
 
 ### Authentication Endpoints
 
-#### POST `/api/auth/register`
-Register new user
+#### `POST /api/auth/register`
+Register a new user
 ```json
+// Request Body
+{
+  "name": "John Doe",
+  "username": "johndoe",
+  "email": "john@example.com",
+  "password": "SecurePass123"
+}
 
-We welcome contributions! Please follow these guidelines:
+// Response
+{
+  "success": true,
+  "token": "jwt-token-here",
+  "user": {
+    "id": "user-id",
+    "username": "johndoe",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "role": "user"
+  }
+}
+```
+
+#### `POST /api/auth/login`
+Login existing user
+```json
+// Request Body
+{
+  "email": "john@example.com",
+  "password": "SecurePass123"
+}
+
+// Response: Same as register
+```
+
+#### `POST /api/auth/admin-login`
+Admin login with special key
+```json
+// Request Body
+{
+  "username": "admin",
+  "password": "AdminPass123",
+  "adminKey": "your-admin-key-from-env"
+}
+```
+
+#### `GET /api/auth/me`
+Get current user (requires auth token)
+
+#### `PUT /api/auth/update-profile`
+Update user profile (name, email)
+
+#### `PUT /api/auth/change-password`
+Change user password
+
+---
+
+### Room Endpoints
+
+#### `POST /api/rooms/create`
+Create a new collaborative room
+```json
+// Request Body
+{
+  "name": "Technical Interview - John",
+  "problemIds": ["problem-id-1", "problem-id-2"]
+}
+
+// Response
+{
+  "success": true,
+  "data": {
+    "roomId": "abc123",
+    "name": "Technical Interview - John",
+    "host": "user-id",
+    "problems": [...],
+    "participants": [],
+    "status": "active"
+  }
+}
+```
+
+#### `GET /api/rooms/:roomId`
+Get room details
+
+#### `POST /api/rooms/:roomId/join`
+Join an existing room
+
+#### `PATCH /api/rooms/:roomId/end`
+End room (host only)
+
+#### `PATCH /api/rooms/:roomId/leave`
+Leave room
+
+#### `GET /api/rooms/my-rooms`
+Get user's rooms (created or joined)
+
+---
+
+### Problem Endpoints
+
+#### `GET /api/problems/practice/all`
+Get all practice problems (requires auth)
+```json
+// Response
+{
+  "success": true,
+  "problems": [
+    {
+      "_id": "problem-id",
+      "title": "Two Sum",
+      "difficulty": "Easy",
+      "description": "...",
+      "examples": [...],
+      "constraints": [...],
+      "testCases": [...],
+      "stats": {
+        "totalSubmissions": 150,
+        "acceptedSubmissions": 75,
+        "acceptanceRate": 50
+      },
+      "userSolved": true
+    }
+  ]
+}
+```
+
+#### `GET /api/problems/:id`
+Get specific problem details
+
+#### `POST /api/problems/create`
+Create new problem (admin only)
+
+#### `PUT /api/problems/:id`
+Update problem (admin only)
+
+#### `DELETE /api/problems/:id`
+Delete problem (admin only)
+
+#### `GET /api/problems/my`
+Get problems created by current user
+
+---
+
+### Code Execution Endpoints
+
+#### `POST /api/code/practice/execute`
+Execute code with first test case
+```json
+// Request Body
+{
+  "problemId": "problem-id",
+  "code": "def twoSum(nums, target):\n ...",
+  "languageId": 71  // Python
+}
+
+// Response
+{
+  "success": true,
+  "status": "Accepted",
+  "stdout": "...",
+  "time": "0.02s",
+  "memory": "5120KB"
+}
+```
+
+#### `POST /api/code/practice/submit`
+Submit code for all test cases
+```json
+// Response
+{
+  "success": true,
+  "verdict": "Accepted",
+  "passedTestCases": 10,
+  "totalTestCases": 10,
+  "message": "All test cases passed!",
+  "submissionId": "submission-id"
+}
+```
+
+#### `GET /api/code/practice/solved`
+Get user's solved problems
+
+#### `GET /api/code/practice/submissions/:problemId`
+Get user's submissions for a specific problem
+
+#### `GET /api/code/practice/submission/:submissionId`
+Get specific submission details with code
+
+---
+
+### Statistics Endpoints
+
+#### `GET /api/stats/user`
+Get current user's statistics
+```json
+// Response
+{
+  "success": true,
+  "stats": {
+    "problemsCreated": 5,
+    "practiceSolved": 25,
+    "totalPracticeProblems": 100,
+    "sessionsCreated": 10,
+    "rank": 15
+  }
+}
+```
+
+#### `GET /api/stats/user/recent-activity`
+Get recent submissions and rooms
+```json
+// Response
+{
+  "success": true,
+  "recentSubmissions": [...],
+  "recentRooms": [...]
+}
+```
+
+#### `GET /api/stats/user/analytics`
+Get submission analytics (acceptance rate, language breakdown, difficulty stats)
+
+#### `GET /api/stats/user/streak`
+Get activity streak and calendar data
+```json
+// Response
+{
+  "success": true,
+  "streak": {
+    "currentStreak": 7,
+    "longestStreak": 15,
+    "totalActiveDays": 45,
+    "calendar": {
+      "2026-03-01": 3,
+      "2026-03-02": 5,
+      // ... date -> submission count
+    }
+  }
+}
+```
+
+#### `GET /api/stats/leaderboard`
+Get global leaderboard (top users by problems solved)
+
+#### `GET /api/stats/admin/dashboard`
+Admin dashboard statistics (admin only)
+
+#### `GET /api/stats/admin/users`
+All users with their statistics (admin only)
+
+---
+
+### WebSocket Events (Socket.IO)
+
+#### Collaborative Room Events
+- `join-room` - Join a collaborative room
+- `leave-room` - Leave a room
+- `user-joined` - Broadcast when user joins
+- `user-left` - Broadcast when user leaves
+- `chat-message` - Send/receive chat messages
+- `switch-problem` - Host switches problem
+- `problem-switched` - Broadcast problem change
+
+#### WebRTC Signaling
+- `webrtc-offer` - Send WebRTC offer
+- `webrtc-answer` - Send WebRTC answer
+- `webrtc-ice-candidate` - Exchange ICE candidates
+- `peer-joined` - Notify about new peer
+- `peer-left` - Notify about peer leaving
+
+#### ShareDB Events
+- Connected via WebSocket at `/sharedb` path
+- Real-time collaborative editing with Operational Transformation
+
+---
+
+## 🤝 Contributing
 
 ### Getting Started
 1. Fork the repository
@@ -352,32 +834,141 @@ Before submitting PR, verify:
 - [ ] Page refresh doesn't break functionality
 - [ ] Code follows project style
 
+## � Troubleshooting
+
+### Common Issues and Solutions
+
+#### Backend won't start
+- **Error**: `Cannot connect to MongoDB`
+  - Solution: Check `MONGO_URI` in `.env`, verify MongoDB is running
+  - For Atlas: Check IP whitelist and credentials
+
+- **Error**: `Port 5000 already in use`
+  - Solution: Kill process on port 5000 or change `PORT` in `.env`
+  - Windows: `netstat -ano | findstr :5000` then `taskkill /PID <pid> /F`
+  - Mac/Linux: `lsof -ti:5000 | xargs kill -9`
+
+- **Error**: `JWT_SECRET is required`
+  - Solution: Generate and add JWT_SECRET to `.env`
+  - Command: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
+
+#### Frontend won't connect to backend
+- **Error**: `Network Error` or `CORS Error`
+  - Solution: Check `VITE_API_URL` and `VITE_SOCKET_URL` in frontend `.env`
+  - Verify backend `CORS_ORIGIN` matches frontend URL
+  - Restart both servers after `.env` changes
+
+- **Error**: `WebSocket connection failed`
+  - Solution: Check `VITE_COLLAB_WS_URL` format (should be `ws://localhost:5000/sharedb`)
+  - For production: Use `wss://` instead of `ws://`
+
+#### Video/Audio not working
+- **No video tiles showing**
+  - Allow camera/mic permissions in browser
+  - Check browser console for WebRTC errors
+  - Try in Chrome/Edge (best compatibility)
+
+- **Can't see other person's video**
+  - Both users must allow permissions
+  - Check firewall settings (may block WebRTC)
+  - Behind corporate firewall: May need TURN server
+
+#### Code execution issues
+- **Error**: `Judge0 may be down`
+  - Judge0 public API has rate limits
+  - Wait a few minutes and try again
+  - Consider self-hosting Judge0 for production
+
+- **Code not running**
+  - Check if language is supported
+  - Verify code has no syntax errors
+  - Check browser console for error messages
+
+#### Collaborative editing not syncing
+- **Changes not appearing for other user**
+  - Check ShareDB WebSocket connection in console
+  - Verify both users are in the same room
+  - Try refreshing the page (auto-reconnect should work)
+
+- **Cursor not showing**
+  - This is a known limitation (multi-cursor display not yet implemented)
+  - Code changes will still sync properly
+
+#### Contact form not sending emails
+- **Error**: `Email service is not configured`
+  - Add EmailJS credentials to frontend `.env`
+  - Verify Service ID, Template ID, and Public Key
+  - Restart frontend dev server
+
+- **Emails not received**
+  - Check EmailJS dashboard for sent emails
+  - Look in spam/junk folder
+  - Verify email service is connected in EmailJS
+
+### Getting Help
+- **Documentation**: Check `SETUP_GUIDE.md` in Backend folder
+- **Issues**: [GitHub Issues](https://github.com/your-username/codemeet/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/your-username/codemeet/discussions)
+
 ## 🐛 Known Issues
 
-- **ShareDB Performance**: Large documents (>10MB) may experience lag
-- **WebRTC Behind Strict NAT**: May need dedicated TURN server
+- **ShareDB Performance**: Large documents (>10MB) may experience lag - consider splitting into smaller sessions
+- **WebRTC Behind Strict NAT**: May need dedicated TURN server for users behind strict firewalls
 - **Browser Compatibility**: Best experience on Chrome/Edge; Firefox works but with minor CSS differences
-- **Mobile Support**: Currently optimized for desktop; mobile UI needs improvement
+- **Mobile Support**: Currently optimized for desktop; mobile UI improvements planned for v2.0
+- **Judge0 Rate Limits**: Public Judge0 API has rate limits - consider self-hosting for production use
+- **Multi-Cursor Display**: Cursors of other users not visually displayed (planned for future update)
 
 ## 🚀 Roadmap
 
-### Planned Features
-- [ ] Screen sharing support
-- [ ] Code execution history
-- [ ] Team workspaces (multiple rooms per team)
-- [ ] Interview recording and replay
-- [ ] Whiteboard integration
-- [ ] More code execution languages
-- [ ] AI-powered code suggestions
-- [ ] Performance analytics dashboard
-- [ ] Mobile app (React Native)
+### ✅ Completed Features (v1.0)
+- [x] Real-time collaborative editing with ShareDB
+- [x] WebRTC video/audio communication
+- [x] Practice mode with 60+ languages
+- [x] Admin dashboard and problem management
+- [x] User authentication and authorization
+- [x] Activity streak calendar
+- [x] Submission history and analytics
+- [x] Global leaderboard
+- [x] In-room chat system
+- [x] Contact form with EmailJS
+- [x] Responsive UI with dark theme
+- [x] Session persistence and reconnection
+- [x] Multi-problem room support
 
-### Performance Improvements
-- [ ] Redis caching for frequently accessed data
-- [ ] Database query optimization with indexes
-- [ ] Code execution result caching
-- [ ] Lazy loading for problem lists
-- [ ] WebSocket connection pooling
+### 🔜 Upcoming Features (v2.0)
+- [ ] **Screen Sharing** - Share screen during collaborative sessions
+- [ ] **Code Execution History** - View past execution results
+- [ ] **Interview Recording** - Record and replay interview sessions
+- [ ] **Whiteboard Integration** - Draw diagrams during interviews
+- [ ] **Team Workspaces** - Multiple rooms per team/organization
+- [ ] **Email Notifications** - Notify users about room invites, submissions
+- [ ] **Code Templates** - Save and reuse code snippets
+- [ ] **Problem Discussion** - Comments and discussion on problems
+- [ ] **Hints System** - Progressive hints for stuck users
+- [ ] **Achievement Badges** - Gamification with badges and rewards
+
+### 🎯 Future Enhancements (v3.0)
+- [ ] **AI-Powered Code Suggestions** - ChatGPT integration for hints
+- [ ] **Advanced Analytics** - Performance graphs, time complexity analysis
+- [ ] **Mobile App** - React Native iOS/Android app
+- [ ] **VS Code Extension** - Solve problems directly in VS Code
+- [ ] **Custom Test Cases** - Users can add their own test cases
+- [ ] **Code Review Mode** - Annotate and review submitted code
+- [ ] **Live Interview Scheduling** - Calendar integration
+- [ ] **Multi-Language Support** - UI in multiple languages
+- [ ] **Dark/Light Theme Toggle** - User preference for themes
+- [ ] **Export Interview Data** - PDF reports, code exports
+
+### ⚡ Performance Improvements
+- [ ] **Redis Caching** - Cache frequently accessed data
+- [ ] **Database Indexing** - Optimize MongoDB queries
+- [ ] **Code Execution Caching** - Cache identical submissions
+- [ ] **Lazy Loading** - Dynamic imports for faster load times
+- [ ] **WebSocket Connection Pooling** - Better connection management
+- [ ] **CDN Integration** - Serve static assets via CDN
+- [ ] **Image Optimization** - Compress and optimize images
+- [ ] **Code Splitting** - Reduce bundle size
 
 ## 📄 License
 
