@@ -108,7 +108,12 @@ io.on('connection', (socket) => {
   });
 });
 
-app.use(cors());
+// Configure CORS to match frontend origin
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
+}));
 app.use(express.json());
 app.use((req, _, next) => { req.io = io; next(); });
 

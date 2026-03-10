@@ -1,16 +1,16 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "app.js",
+  "main": "src/app.js",
   "type": "module",
   "scripts": {
-    "start": "node app.js",
+    "start": "node src/app.js",
     "dev": "nodemon src/app.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "CodeMeet - Real-time Collaborative Coding Platform Backend",
   "dependencies": {
     "@teamwork/websocket-json-stream": "^2.0.0",
     "axios": "^1.13.5",
@@ -18,16 +18,16 @@
     "bullmq": "^5.67.3",
     "cors": "^2.8.6",
     "dotenv": "^17.2.4",
-    "eslint": "^9.39.2",
     "express": "^5.2.1",
-    "jest": "^30.2.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.22.1",
-    "peer": "^1.0.2",
-    "reconnecting-websocket": "^4.4.0",
-    "redis": "^5.10.0",
     "sharedb": "^5.2.2",
     "socket.io": "^4.8.3",
     "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "eslint": "^9.39.2",
+    "jest": "^30.2.0"
   }
 }
