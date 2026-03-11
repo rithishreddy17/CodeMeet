@@ -124,18 +124,54 @@ app.use('/api/rooms',         roomRoutes);
 app.use('/api/code',          codeRouter);
 app.use('/api/stats',         statsRoutes);
 
-mongoose
-  .connect(process.env.MONGO_URI || 'mongodb://localhost:27017/codemeet')
-  .then(()  => console.log('MongoDB connected'))
-  .catch((e) => console.error('MongoDB error:', e));
+// Mongoose connection options to prevent timeouts
+const mongooseOptions = {
+  serverSelectionTimeoutMS: 10000, // 10 seconds timeout for initial connection
+  socketTimeoutMS: 45000,          // 45 seconds for operations
+  maxPoolSize: 10,
+  minPoolSize: 2,
+};
 
-// Setup ShareDB on the same HTTP server
-setupCollabServer(httpServer);
+// Validate MONGO_URI exists
+if (!process.env.MONGO_URI) {
+  console.error('❌ FATAL: MONGO_URI environment variable is not set!');
+  console.error('   Please set MONGO_URI in your environment variables.');
+  process.exit(1);
+}
 
-const PORT = process.env.PORT || 5000;
-httpServer.listen(PORT, () => {
-  console.log(`✅  Server running on port ${PORT}`);
-  console.log(`   - Express API: http://localhost:${PORT}`);
-  console.log(`   - Socket.IO: ws://localhost:${PORT}`);
-  console.log(`   - ShareDB: ws://localhost:${PORT}/sharedb`);
+// Connect to MongoDB before starting the server
+const startServer = async () => {
+  try {
+    console.log('🔄 Connecting to MongoDB...');
+    await mongoose.connect(process.env.MONGO_URI, mongooseOptions);
+    console.log('✅ MongoDB connected successfully');
+    console.log(`   Database: ${mongoose.connection.name}`);
+    
+    // Setup ShareDB on the same HTTP server
+    setupCollabServer(httpServer);
+    
+    const PORT = process.env.PORT || 5000;
+    httpServer.listen(PORT, () => {
+      console.log(`✅ Server running on port ${PORT}`);
+      console.log(`   - Express API: http://localhost:${PORT}`);
+      console.log(`   - Socket.IO: ws://localhost:${PORT}`);
+      console.log(`   - ShareDB: ws://localhost:${PORT}/sharedb`);
+    });
+  } catch (error) {
+    console.error('❌ MongoDB connection failed:', error.message);
+    console.error('   Check your MONGO_URI and network connectivity');
+    process.exit(1);
+  }
+};
+
+// Handle MongoDB connection errors after initial connection
+mongoose.connection.on('error', (err) => {
+  console.error('❌ MongoDB connection error:', err);
 });
+
+mongoose.connection.on('disconnected', () => {
+  console.warn('⚠️  MongoDB disconnected');
+});
+
+// Start the server
+startServer();

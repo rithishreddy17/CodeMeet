@@ -429,6 +429,8 @@ export const getUserAnalytics = async (req, res) => {
 export const getUserStreak = async (req, res) => {
   try {
     const userId = req.user.id;
+    // Fixed timezone for streak/calendar calculations: IST (UTC+05:30)
+    const tzOffsetMinutes = -330;
 
     // Get all user submissions sorted by date
     const submissions = await Submission.find({ userId })
@@ -447,13 +449,26 @@ export const getUserStreak = async (req, res) => {
       });
     }
 
-    // Helper function to get date string (YYYY-MM-DD) using local date
+    // Build date keys in the user's timezone. `getTimezoneOffset` minutes are UTC - local.
     const getDateString = (date) => {
-      const d = new Date(date);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+      const utcMs = new Date(date).getTime();
+      const localMs = utcMs - tzOffsetMinutes * 60000;
+      return new Date(localMs).toISOString().slice(0, 10);
+    };
+
+    const shiftDateString = (dateStr, days) => {
+      const [year, month, day] = dateStr.split('-').map(Number);
+      const d = new Date(Date.UTC(year, month - 1, day));
+      d.setUTCDate(d.getUTCDate() + days);
+      return d.toISOString().slice(0, 10);
+    };
+
+    const diffDays = (a, b) => {
+      const [ay, am, ad] = a.split('-').map(Number);
+      const [by, bm, bd] = b.split('-').map(Number);
+      const aUtc = Date.UTC(ay, am - 1, ad);
+      const bUtc = Date.UTC(by, bm - 1, bd);
+      return Math.round((bUtc - aUtc) / 86400000);
     };
 
     // Build calendar data (date -> submission count)
@@ -470,25 +485,13 @@ export const getUserStreak = async (req, res) => {
     // Calculate current streak
     let currentStreak = 0;
     const today = getDateString(new Date());
-    const yesterday = getDateString(new Date(Date.now() - 86400000));
+    const yesterday = shiftDateString(today, -1);
 
-    // Check if user was active today or yesterday
-    if (calendar[today] || calendar[yesterday]) {
-      currentStreak = 1;
-      // Start from today if active, otherwise from yesterday
-      let checkDate = new Date(calendar[today] ? today : yesterday);
-      
-      // Go backwards day by day to count consecutive days
-      while (true) {
-        checkDate.setDate(checkDate.getDate() - 1);
-        const prevDateStr = getDateString(checkDate);
-        
-        if (calendar[prevDateStr]) {
-          currentStreak++;
-        } else {
-          break; // Streak broken
-        }
-      }
+    // Current streak is valid only if user was active today or yesterday.
+    let cursor = calendar[today] ? today : (calendar[yesterday] ? yesterday : null);
+    while (cursor && calendar[cursor]) {
+      currentStreak++;
+      cursor = shiftDateString(cursor, -1);
     }
 
     // Calculate longest streak
@@ -496,11 +499,7 @@ export const getUserStreak = async (req, res) => {
     let tempStreak = 1;
 
     for (let i = 1; i < activeDays.length; i++) {
-      const prevDate = new Date(activeDays[i - 1]);
-      const currDate = new Date(activeDays[i]);
-      
-      // Check if dates are consecutive (difference of 1 day)
-      const dayDiff = Math.floor((currDate - prevDate) / 86400000);
+      const dayDiff = diffDays(activeDays[i - 1], activeDays[i]);
       
       if (dayDiff === 1) {
         tempStreak++;
@@ -517,7 +516,8 @@ export const getUserStreak = async (req, res) => {
         currentStreak,
         longestStreak,
         totalActiveDays,
-        calendar
+        calendar,
+        timezoneOffsetMinutes: tzOffsetMinutes
       }
     });
   } catch (error) {
